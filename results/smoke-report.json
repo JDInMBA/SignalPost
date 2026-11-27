@@ -1,21 +1,21 @@
 {
  "run_id": "smoke-100-final",
  "agent": "signalpost-agent/1.0.0",
- "started_at": "2026-11-16T22:37:24Z",
- "completed_at": "2026-11-16T22:44:22Z",
+ "started_at": "2026-11-27T20:13:38Z",
+ "completed_at": "2026-11-27T20:20:09Z",
  "inputs": 100,
  "envelopes_written": 100,
  "one_envelope_per_input": true,
  "resumed_from_previous_output": 0,
- "runtime_seconds": 418.9,
- "requests": 1200,
- "bytes_downloaded": 10288827,
+ "runtime_seconds": 390.6,
+ "requests": 1298,
+ "bytes_downloaded": 10492824,
  "third_party_cost_usd": 0.0,
  "cost_model": "official open-data APIs only; no paid connector enabled",
  "latency_ms": {
-  "p50": 13966,
-  "p95": 57571,
-  "max": 270609
+  "p50": 14599,
+  "p95": 59512,
+  "max": 88304
  },
  "terminal_status": {
   "completed": 100
@@ -28,8 +28,8 @@
    "available": 100
   },
   "audit_exemption": {
-   "available": 56,
-   "not_available": 44
+   "not_available": 45,
+   "available": 55
   },
   "careers_page": {
    "not_available": 91,
@@ -42,8 +42,9 @@
    "available": 4
   },
   "company_published_activity": {
-   "not_available": 92,
-   "blocked": 8
+   "not_available": 91,
+   "blocked": 8,
+   "available": 1
   },
   "group_structure": {
    "not_available": 89,
@@ -56,14 +57,15 @@
    "not_available": 100
   },
   "leadership": {
-   "available": 100
+   "not_available": 1,
+   "available": 99
   },
   "legal_identity": {
    "available": 100
   },
   "official_website": {
-   "not_available": 48,
-   "ambiguous": 28,
+   "not_available": 47,
+   "ambiguous": 29,
    "blocked": 7,
    "available": 17
   },
@@ -83,15 +85,16 @@
    "available": 73
   },
   "registry_activity": {
-   "available": 100
+   "not_available": 1,
+   "available": 99
   },
   "registry_contact": {
    "not_available": 68,
    "available": 32
   },
   "stated_purpose": {
-   "available": 98,
-   "not_available": 2
+   "not_available": 3,
+   "available": 97
   },
   "website_contact": {
    "not_available": 78,

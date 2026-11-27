@@ -10,8 +10,9 @@
   "not_available": 12
  },
  "company_published_activity": {
+  "available": 1,
   "blocked": 1,
-  "not_available": 16
+  "not_available": 15
  },
  "website_contact": {
   "available": 14,

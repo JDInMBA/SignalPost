@@ -25,6 +25,7 @@ from .identity import Candidate, IdentityGate, Tier
 from .normalize import mod11_valid, registered_domain
 from .sources import brreg
 from .sources.nav_jobs import NavJobsClient
+from .sources.feeds import FeedHarvester
 from .sources.website import WebsiteCrawler, extract_claims
 from .synthesis import build as build_summary
 
@@ -51,6 +52,7 @@ class Pipeline:
         self.brreg = brreg.BrregClient(fetcher)
         self.gate = IdentityGate(min_tier_d_enabled=config.tier_d_enabled)
         self.crawler = WebsiteCrawler(fetcher, max_pages=config.max_site_pages)
+        self.feeds = FeedHarvester(fetcher)
         self.nav_index = nav_index or {}
         self.nav_homepages = nav_homepages or {}
         self.jobs = NavJobsClient(
@@ -372,8 +374,17 @@ class Pipeline:
         if pages is None or len(pages) <= 1:
             pages = self.crawler.crawl(cand.domain) or pages or []
         info = verdict.as_dict() | {"discovery_channel": cand.channel}
+        # Dated activity from the site's own feed, posts endpoint or sitemap.
+        # Only a site that has already cleared the identity gate reaches here,
+        # so these requests are never spent on a candidate about to be refused.
+        feed_items: list[dict[str, str]] = []
+        feed_source = None
+        if pages:
+            feed_items, feed_source = self.feeds.harvest(cand.domain, pages[0])
         claims, evidence = extract_claims(org, cand.domain, pages, info, "ev-web",
-                                          legal_name=env.legal_name or "")
+                                          legal_name=env.legal_name or "",
+                                          feed_items=feed_items,
+                                          feed_source=feed_source)
         if not claims:
             # The site cleared the gate but the full crawl came back empty or
             # blocked. The company still needs a terminal website claim; dropping

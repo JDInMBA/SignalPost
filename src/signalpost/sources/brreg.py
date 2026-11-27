@@ -188,6 +188,14 @@ class BrregClient:
                 "under_liquidation": body.get("underAvvikling"),
                 "liquidation_date": body.get("underAvviklingDato"),
                 "compulsory_liquidation": body.get("underTvangsavviklingEllerTvangsopplosning"),
+                # A struck-off company is the one status that outranks every
+                # other fact on the page, and the register reports it by
+                # answering with a stub: respons_klasse becomes SlettetEnhet
+                # and almost every other field disappears. Read as absence,
+                # that reads as a company we failed to research rather than one
+                # that no longer exists.
+                "deregistered": body.get("respons_klasse") == "SlettetEnhet" or None,
+                "deregistered_date": body.get("slettedato"),
             },
             availability=Availability.AVAILABLE, evidence_ids=[eid], as_of=resp.retrieved_at))
 

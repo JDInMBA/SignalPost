@@ -377,6 +377,11 @@ def build(envelope: CompanyEnvelope) -> dict[str, Any]:
     # Adverse status is never buried, which is why it is measured before the
     # headline is composed rather than appended at the end of it.
     adverse = []
+    # Struck off first: it is the end state, and a reader who learns the company
+    # was dissolved does not need to be told it was in liquidation on the way.
+    if status.get("deregistered"):
+        adverse.append("struck off the register" + (
+            f" on {status['deregistered_date']}" if status.get("deregistered_date") else ""))
     if status.get("bankrupt"):
         adverse.append("registered bankrupt" + (
             f" on {status['bankruptcy_date']}" if status.get("bankruptcy_date") else ""))

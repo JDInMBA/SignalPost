@@ -18,6 +18,7 @@ from urllib.parse import urljoin, urlsplit
 from ..envelope import Availability, Claim, Evidence, SourceClass
 from ..http import Fetcher, Response
 from ..identity import site_identity_strings as site_identity_of
+from .feeds import EARLIEST
 from ..normalize import (
     is_platform_host, name_tokens, normalise_text, registered_domain, strip_accents,
 )
@@ -72,6 +73,18 @@ DATE_RE = re.compile(
     r"(\d{1,2}\.?\s+(?:januar|februar|mars|april|mai|juni|juli|august|september|"
     r"oktober|november|desember)\s+\d{4})", re.I)
 HREF_RE = re.compile(r"""href\s*=\s*["']([^"'#]{1,400})["']""", re.I)
+# Machine-readable publication dates in HTML. A site that renders "15. oktober"
+# through CSS, or prints the date only on the article, defeats a text search of
+# the markup around a link -- but almost all of them still emit one of these,
+# because search engines read them. Reading the attribute keeps the rule that
+# the date is read rather than inferred.
+TIME_ATTR_RE = re.compile(
+    r"""<time\b[^>]*\bdatetime\s*=\s*["']([^"']{4,40})["']""", re.I)
+ARTICLE_META_RE = re.compile(
+    r"""<meta\b[^>]*?(?:property|name)\s*=\s*["']"""
+    r"""(?:article:published_time|datePublished|pubdate|date)["']"""
+    r"""[^>]*?content\s*=\s*["']([^"']{4,40})["']""", re.I)
+
 ANCHOR_RE = re.compile(r"""<a\b[^>]*href\s*=\s*["']([^"'#]{1,400})["'][^>]*>(.{0,160}?)</a>""",
                        re.S | re.I)
 TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.S | re.I)
@@ -209,6 +222,18 @@ def _parse_date(raw: str) -> str | None:
     return None
 
 
+def _iso_prefix(raw: str) -> str | None:
+    """The calendar date out of a datetime attribute, which may carry a time.
+
+    `<time datetime="2025-03-04T09:00:00+01:00">` states 2025-03-04. Anything
+    that is not a leading ISO date is not read as one.
+    """
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", (raw or "").strip())
+    if not m:
+        return None
+    return _safe_iso(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+
 def _safe_iso(year: int, month: int, day: int) -> str | None:
     try:
         return date(year, month, day).isoformat()
@@ -291,7 +316,10 @@ def _names_the_company(text: str, legal_name: str, org: str, site_domain: str) -
 
 def extract_claims(org: str, domain: str, pages: list[Response],
                    verdict_info: dict[str, Any], eid_prefix: str,
-                   legal_name: str = "") -> tuple[list[Claim], list[Evidence]]:
+                   legal_name: str = "",
+                   feed_items: list[dict[str, str]] | None = None,
+                   feed_source: Response | None = None,
+                   ) -> tuple[list[Claim], list[Evidence]]:
     """Turn a crawled, identity-verified site into claims across several families."""
     claims: list[Claim] = []
     evidence: list[Evidence] = []
@@ -444,6 +472,19 @@ def extract_claims(org: str, domain: str, pages: list[Response],
     # An item counts only when it is a dated post on the company's own site and
     # its link target is a real article, not a menu label or a product page.
     activity: list[dict[str, Any]] = []
+    # Machine-readable sources first. A feed, a WordPress endpoint and a sitemap
+    # all publish the date as a field, so it is read rather than recovered from
+    # the markup around a link, and the item carries a title of its own.
+    if is_own_site and feed_items and feed_source is not None:
+        for item in feed_items:
+            activity.append({
+                "title": item["title"], "url": item["url"],
+                "published": item["published"],
+                "found_on": feed_source.final_url or feed_source.url,
+                "evidence_id": cites.cite(
+                    feed_source, method="dated_feed_item",
+                    span=f"{item['published']} {item['title'][:80]}"),
+            })
     if is_own_site:
         for page in own_pages:
             url = page.final_url or page.url
@@ -460,17 +501,25 @@ def extract_claims(org: str, domain: str, pages: list[Response],
                 if urlsplit(target).path.rstrip("/") in ("", urlsplit(url).path.rstrip("/")):
                     continue            # the index page linking to itself
                 window = page.text[max(0, match.start() - 300): match.end() + 300]
-                dm = DATE_RE.search(normalise_text(window))
-                published = _parse_date(dm.group(0)) if dm else None
+                # The attribute first: it is the date the site states, in a
+                # fixed format, rather than one recovered from prose.
+                published = None
+                if tm := TIME_ATTR_RE.search(window):
+                    published = _iso_prefix(tm.group(1))
+                if not published:
+                    dm = DATE_RE.search(normalise_text(window))
+                    published = _parse_date(dm.group(0)) if dm else None
                 if not published:
                     continue            # no publication date: not a dated post
+                if published < EARLIEST:
+                    continue            # an archive page is not recent activity
                 activity.append({
                     "title": label[:160], "url": target, "published": published,
                     "found_on": url,
                     "evidence_id": cites.cite(page, method="dated_anchor_extraction",
                                               span=f"{published} {label[:80]}"),
                 })
-            if activity:
+            if len(activity) > len(feed_items or ()):
                 break
     activity = _dedupe_activity(activity)[:20]
     claims.append(Claim(
@@ -480,7 +529,9 @@ def extract_claims(org: str, domain: str, pages: list[Response],
         evidence_ids=sorted({a["evidence_id"] for a in activity}) or [ev_home],
         as_of=home.retrieved_at,
         note=None if activity else (shared_note if not is_own_site
-                                    else "no dated post found on the company's own news pages")))
+                                    else "no feed, posts endpoint, sitemap or dated "
+                                         "news page on the company's own site carried "
+                                         f"an item published on or after {EARLIEST}")))
 
     # 7. careers surface on the company's own site, matched on whole path
     # segments so 'ejobb.no/om-oss' is not read as a careers page.

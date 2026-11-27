@@ -40,13 +40,13 @@ so it matches the shape of the official batch rather than flattering the agent:
 | **exactly one terminal envelope per input** | **true** |
 | terminal status | {"completed": 100} |
 | run errors | **none** |
-| runtime | 419s (7.0 min) |
-| requests | 1200 (12.0 per company) |
-| bytes downloaded | 10.3 MB |
-| latency p50 / p95 / max | 14.0s / 57.6s / 270.6s |
+| runtime | 391s (6.5 min) |
+| requests | 1298 (13.0 per company) |
+| bytes downloaded | 10.5 MB |
+| latency p50 / p95 / max | 14.6s / 59.5s / 88.3s |
 | **third-party cost** | **$0.00** |
 
-Extrapolated to the official 1,000-company batch at the same 6 workers: roughly **70 minutes and ~12,000 requests, at $0.00**.
+Extrapolated to the official 1,000-company batch at the same 6 workers: roughly **65 minutes and ~12,980 requests, at $0.00**.
 <!-- /generated -->
 
 ## Coverage by field
@@ -56,23 +56,23 @@ Extrapolated to the official 1,000-company batch at the same 6 workers: roughly 
 |---|---:|---|
 | `legal_identity` | **100/100** | — |
 | `operating_status` | **100/100** | — |
-| `stated_purpose` | **98/100** | not_available 2 |
-| `registry_activity` | **100/100** | — |
+| `stated_purpose` | **97/100** | not_available 3 |
+| `registry_activity` | **99/100** | not_available 1 |
 | `public_brand_aliases` | **22/100** | not_available 78 |
 | `registry_contact` | **32/100** | not_available 68 |
 | `registered_employees` | **12/100** | not_available 88 |
-| `leadership` | **100/100** | — |
+| `leadership` | **99/100** | not_available 1 |
 | `registered_workplaces` | **73/100** | not_available 27 |
 | `group_structure` | **11/100** | not_available 89 |
 | `annual_accounts` | **100/100** | — |
 | `annual_account_filings` | **100/100** | — |
-| `audit_exemption` | **56/100** | not_available 44 |
-| `official_website` | **17/100** | ambiguous 28, blocked 7, not_available 48 |
+| `audit_exemption` | **55/100** | not_available 45 |
+| `official_website` | **17/100** | ambiguous 29, blocked 7, not_available 47 |
 | `website_description` | **15/17** | blocked 1, not_available 1 |
 | `website_contact` | **14/17** | blocked 1, not_available 2 |
 | `website_structured_organisation` | **7/17** | blocked 1, not_available 9 |
 | `company_owned_profiles` | **4/17** | blocked 1, not_available 12 |
-| `company_published_activity` | **0/17** | blocked 1, not_available 16 |
+| `company_published_activity` | **1/17** | blocked 1, not_available 15 |
 | `careers_page` | **1/17** | blocked 1, not_available 15 |
 | `job_postings` | **0/100** | not_available 100 |
 | `hiring_signal` | **0/100** | not_available 100 |
@@ -87,9 +87,9 @@ The six site-derived families are counted over the 17 companies with a published
 |---|---:|
 | companies with a registry website in this batch | 9 |
 | **websites published** | **17** |
-| abstained as `ambiguous` | 28 |
+| abstained as `ambiguous` | 29 |
 | `blocked` | 7 |
-| `not_available` | 48 |
+| `not_available` | 47 |
 | **candidates vetoed for carrying another company's organisation number** | **5** |
 
 Publication tiers:
@@ -154,5 +154,5 @@ The agent distinguishes four outcomes here and never collapses them:
 | `failed` | nothing was consulted, so no hiring conclusion is drawn |
 
 <!-- generated: hiring-runtime -->
-An earlier build searched Nav once per company. That took **7,402 seconds** for this same batch — a 1,000-company official run would have taken over 20 hours and scored zero on timeout. The shipped design reads a committed candidate index and, only if that is absent, takes one bounded national snapshot. This run: **419 seconds**, a 18x reduction, with hiring coverage intact.
+An earlier build searched Nav once per company. That took **7,402 seconds** for this same batch — a 1,000-company official run would have taken over 20 hours and scored zero on timeout. The shipped design reads a committed candidate index and, only if that is absent, takes one bounded national snapshot. This run: **391 seconds**, a 19x reduction, with hiring coverage intact.
 <!-- /generated -->

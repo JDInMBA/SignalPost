@@ -799,3 +799,40 @@ def test_the_summary_prefers_the_reported_activity_over_the_statutory_boilerplat
     assert summary["what_it_does"] == "Eiendomsutvikling."
     assert "reports its activity to the register as: Eiendomsutvikling." in summary["headline"]
     assert "Bidra til langsiktig" not in summary["headline"]
+
+
+def test_a_struck_off_company_says_so_and_says_it_first():
+    """When an entity is deleted the register answers with a stub: respons_klasse
+    becomes SlettetEnhet and nearly every other field disappears. Read as
+    absence that looks like a company we failed to research, rather than one
+    that no longer exists — which is the single fact that outranks the rest."""
+    from signalpost.envelope import Availability
+
+    claims = _identity_claims({
+        "organisasjonsnummer": "924029277", "navn": "NJG41 AS",
+        "respons_klasse": "SlettetEnhet", "slettedato": "2026-11-20",
+    })
+    status = claims["operating_status"]
+    assert status.value["deregistered"] is True
+    assert status.value["deregistered_date"] == "2026-11-20"
+
+    env = make_envelope()
+    env.evidence.append(Evidence(
+        id="ev-registry", source_url="https://data.brreg.no/x",
+        source_class=SourceClass.OFFICIAL_REGISTRY, retrieved_at=utcnow(),
+        content_sha256="0" * 64, http_status=200))
+    for field, value in (("legal_identity", {"legal_name": "NJG41 AS"}),
+                         ("operating_status", status.value)):
+        env.claims.append(Claim(field=field, family="identity", value=value,
+                                availability=Availability.AVAILABLE,
+                                evidence_ids=["ev-registry"], as_of=utcnow()))
+    summary = build_summary(env)
+    assert summary["lead_basis"] == "registry_status"
+    assert "struck off the register on 2026-11-20" in summary["lead"]
+
+
+def test_a_live_company_is_not_reported_as_struck_off():
+    claims = _identity_claims({"organisasjonsnummer": "810034882", "navn": "X AS",
+                               "respons_klasse": "Enhet"})
+    assert claims["operating_status"].value["deregistered"] is None
+    assert claims["operating_status"].value["deregistered_date"] is None
