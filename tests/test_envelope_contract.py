@@ -836,3 +836,82 @@ def test_a_live_company_is_not_reported_as_struck_off():
                                "respons_klasse": "Enhet"})
     assert claims["operating_status"].value["deregistered"] is None
     assert claims["operating_status"].value["deregistered_date"] is None
+
+
+def _client_over(responses: dict):
+    """A BrregClient whose fetcher answers from a url -> (status, body) map."""
+    from signalpost.http import Response
+    from signalpost.sources.brreg import BrregClient
+    import json as _json
+
+    class _Stub:
+        requests = 0
+        bytes_downloaded = 0
+
+        def fetch(self, url, **kw):  # noqa: ANN001
+            status, payload = responses.get(url, (404, None))
+            raw = _json.dumps(payload).encode() if payload is not None else b""
+            return Response(url=url, status=status, body=raw,
+                            text=raw.decode() or "", final_url=url)
+
+    return BrregClient(_Stub())
+
+
+def test_a_subunit_number_resolves_instead_of_returning_an_empty_envelope():
+    """Nav attaches an advertisement to the registered workplace, and every one
+    of 60 organisation numbers sampled from its index is a subunit. /enheter
+    answers 404 for those, so without the fallback such an input yields no name,
+    no address and no industry -- a company we appear to have failed to
+    research, when the register describes it under another path."""
+    base = "https://data.brreg.no/enhetsregisteret/api"
+    client = _client_over({
+        f"{base}/enheter/915648460": (404, None),
+        f"{base}/underenheter/915648460": (200, {
+            "organisasjonsnummer": "915648460", "navn": "SAFE BEMANNING AS",
+            "overordnetEnhet": "915598056", "antallAnsatte": 254,
+            "beliggenhetsadresse": {"kommune": "BERGEN", "poststed": "BERGEN"},
+            "naeringskode1": {"kode": "78.200", "beskrivelse": "Utleie av arbeidskraft"},
+            "oppstartsdato": "2015-06-22",
+        }),
+    })
+    body, resp = client.entity("915648460")
+    assert body is not None and resp.status == 200
+    claims = {c.field: c for c in client.identity_claims("915648460", body, resp, "ev")[0]}
+    value = claims["legal_identity"].value
+    assert value["legal_name"] == "SAFE BEMANNING AS"
+    assert value["is_subunit"] is True
+    assert value["parent_organisation_number"] == "915598056"
+    assert value["municipality"] == "BERGEN"
+    assert value["founded_at"] == "2015-06-22"
+
+
+def test_a_subunit_is_labelled_rather_than_merged_into_its_parent():
+    """Its address and headcount are its own; the parent's accounts, roles and
+    share capital are not restated here as though they were this unit's."""
+    base = "https://data.brreg.no/enhetsregisteret/api"
+    client = _client_over({
+        f"{base}/enheter/915648460": (404, None),
+        f"{base}/underenheter/915648460": (200, {
+            "organisasjonsnummer": "915648460", "navn": "SAFE BEMANNING AS",
+            "overordnetEnhet": "915598056", "antallAnsatte": 254,
+        }),
+    })
+    body, resp = client.entity("915648460")
+    value = {c.field: c for c in client.identity_claims(
+        "915648460", body, resp, "ev")[0]}["legal_identity"].value
+    assert value["registered_employees_here"] == 254
+    assert value["share_capital"] is None
+    assert value["organisation_number"] == "915648460"
+
+
+def test_an_entity_that_is_simply_absent_is_still_absent():
+    """The fallback must not turn a 404 on both paths into a finding."""
+    from signalpost.envelope import Availability
+    base = "https://data.brreg.no/enhetsregisteret/api"
+    client = _client_over({f"{base}/enheter/999999999": (404, None),
+                           f"{base}/underenheter/999999999": (404, None)})
+    body, resp = client.entity("999999999")
+    assert body is None
+    claims, _ = client.identity_claims("999999999", body, resp, "ev")
+    assert claims[0].availability is not Availability.AVAILABLE
+    assert claims[0].value is None

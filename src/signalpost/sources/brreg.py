@@ -19,6 +19,7 @@ from ..http import Fetcher, Response
 
 BASE = "https://data.brreg.no"
 ENTITY = BASE + "/enhetsregisteret/api/enheter/{org}"
+SUBUNIT = BASE + "/enhetsregisteret/api/underenheter/{org}"
 ROLES = BASE + "/enhetsregisteret/api/enheter/{org}/roller"
 GROUP = BASE + "/enhetsregisteret/api/konsernstruktur/{org}"
 SUBUNITS = BASE + "/enhetsregisteret/api/underenheter?overordnetEnhet={org}&size=100"
@@ -134,8 +135,27 @@ class BrregClient:
 
     # -- identity ---------------------------------------------------------
     def entity(self, org: str) -> tuple[dict[str, Any] | None, Response]:
+        """The registered entity, or the subunit when the number names one.
+
+        `/enheter/{org}` answers 404 for a subunit, and subunits are not a rare
+        shape: every one of 60 organisation numbers sampled from the Nav
+        advertisement index is one, because Nav attaches an advertisement to
+        the registered workplace rather than to its parent. Without this
+        fallback such a number yields an envelope with no name, no address and
+        no industry -- a company we appear to have failed to research, when the
+        register describes it perfectly well under another path.
+        """
         resp = self._get(ENTITY.format(org=org))
-        return (_json(resp) if resp.ok else None), resp
+        if resp.ok:
+            return _json(resp), resp
+        if resp.status == 404:
+            sub = self._get(SUBUNIT.format(org=org))
+            if sub.ok:
+                body = _json(sub)
+                if body is not None:
+                    body["_signalpost_is_subunit"] = True
+                return body, sub
+        return None, resp
 
     def identity_claims(self, org: str, body: dict[str, Any] | None,
                         resp: Response, eid: str) -> tuple[list[Claim], list[Evidence]]:
@@ -147,7 +167,11 @@ class BrregClient:
                           availability=state, evidence_ids=[eid],
                           note="registry returned no entity record")], ev
 
-        addr = body.get("forretningsadresse") or {}
+        is_subunit = bool(body.get("_signalpost_is_subunit"))
+        # A subunit records where it physically is, under its own key; the
+        # parent records where the company is registered.
+        addr = (body.get("forretningsadresse")
+                or body.get("beliggenhetsadresse") or {})
         postal = body.get("postadresse") or {}
         identity = {
             "organisation_number": body.get("organisasjonsnummer"),
@@ -155,7 +179,7 @@ class BrregClient:
             "legal_form": _dig(body, "organisasjonsform", "kode"),
             "legal_form_label": _dig(body, "organisasjonsform", "beskrivelse"),
             "registered_at": body.get("registreringsdatoEnhetsregisteret"),
-            "founded_at": body.get("stiftelsesdato"),
+            "founded_at": body.get("stiftelsesdato") or body.get("oppstartsdato"),
             "industry": [
                 {"code": _dig(body, f"naeringskode{i}", "kode"),
                  "label": _dig(body, f"naeringskode{i}", "beskrivelse")}
@@ -174,6 +198,12 @@ class BrregClient:
             "share_capital": body.get("kapital"),
             "part_of_group": body.get("erIKonsern"),
             "parent_organisation_number": body.get("overordnetEnhet"),
+            # Labelled, never collapsed. A subunit is a registered workplace of
+            # another company: its employees and address are its own, while the
+            # accounts, roles and share capital belong to the parent and are
+            # not restated here as though they were this unit's.
+            "is_subunit": is_subunit or None,
+            "registered_employees_here": body.get("antallAnsatte") if is_subunit else None,
         }
         claims = [Claim(field="legal_identity", family="identity", value=identity,
                         availability=Availability.AVAILABLE, evidence_ids=[eid],

@@ -25,6 +25,42 @@ validation, 20% held-out. Development tunes; validation sets thresholds once;
 held-out is kept unopened. Overlap between development and validation is **0**,
 asserted before each run.
 
+## The five categories, on two different populations
+
+The evaluation asks five things of a company: what it does, who runs it, where
+it operates, how the latest filing looks, and whether it is hiring. Measured
+across both, with a category counted only when a value was published:
+
+| category | population-weighted (n=100) | has an advertising subunit (n=40) |
+|---|---:|---:|
+| what it does | 99% | 97% |
+| who runs it | 99% | 100% |
+| where it operates | 100% | 100% |
+| latest filing | 100% | 57% |
+| **is it hiring** | **1%** | **97%** |
+| **all five** | **1%** | **55%** |
+
+The two columns describe the same code on different companies, and the gap
+between them is the single most useful thing measured here.
+
+The committed batch is a population-weighted draw, so it is mostly companies
+with one employee and no website: 99 of 100 are not advertising anywhere,
+which is not a failure to find their advertisements. The right-hand column
+draws companies that have a registered workplace advertising on Nav, and
+hiring coverage goes from 1% to 97% without a line of code changing.
+
+The 57% on filings is the same effect in the other direction. Every one of the
+17 companies without filed accounts is a municipality (`KOMM`) or a unit of one
+(`ORGL`), and Norwegian municipalities report to KOSTRA rather than filing with
+Regnskapsregisteret. Of the companies that can file, 23 of 23 have accounts
+published. `not_available` there is the register's answer, not a gap.
+
+Neither column is the honest headline on its own. The committed batch is kept
+population-weighted because that is what an unseen batch looks like, and
+swapping to the right-hand column to report better coverage would be choosing
+the companies that flatter the result. The right-hand column is reported
+because without it a reader cannot tell a quiet population from broken code.
+
 ## Results
 
 | metric | development (n=120) | validation (n=220, zero overlap) |

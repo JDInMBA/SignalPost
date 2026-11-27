@@ -40,13 +40,13 @@ so it matches the shape of the official batch rather than flattering the agent:
 | **exactly one terminal envelope per input** | **true** |
 | terminal status | {"completed": 100} |
 | run errors | **none** |
-| runtime | 391s (6.5 min) |
-| requests | 1298 (13.0 per company) |
+| runtime | 393s (6.6 min) |
+| requests | 1295 (12.9 per company) |
 | bytes downloaded | 10.5 MB |
-| latency p50 / p95 / max | 14.6s / 59.5s / 88.3s |
+| latency p50 / p95 / max | 15.1s / 59.3s / 92.6s |
 | **third-party cost** | **$0.00** |
 
-Extrapolated to the official 1,000-company batch at the same 6 workers: roughly **65 minutes and ~12,980 requests, at $0.00**.
+Extrapolated to the official 1,000-company batch at the same 6 workers: roughly **66 minutes and ~12,950 requests, at $0.00**.
 <!-- /generated -->
 
 ## Coverage by field
@@ -154,5 +154,5 @@ The agent distinguishes four outcomes here and never collapses them:
 | `failed` | nothing was consulted, so no hiring conclusion is drawn |
 
 <!-- generated: hiring-runtime -->
-An earlier build searched Nav once per company. That took **7,402 seconds** for this same batch — a 1,000-company official run would have taken over 20 hours and scored zero on timeout. The shipped design reads a committed candidate index and, only if that is absent, takes one bounded national snapshot. This run: **391 seconds**, a 19x reduction, with hiring coverage intact.
+An earlier build searched Nav once per company. That took **7,402 seconds** for this same batch — a 1,000-company official run would have taken over 20 hours and scored zero on timeout. The shipped design reads a committed candidate index and, only if that is absent, takes one bounded national snapshot. This run: **393 seconds**, a 19x reduction, with hiring coverage intact.
 <!-- /generated -->

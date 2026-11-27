@@ -1,21 +1,21 @@
 {
  "run_id": "smoke-100-final",
  "agent": "signalpost-agent/1.0.0",
- "started_at": "2026-11-27T20:13:38Z",
- "completed_at": "2026-11-27T20:20:09Z",
+ "started_at": "2026-11-27T21:15:52Z",
+ "completed_at": "2026-11-27T21:22:25Z",
  "inputs": 100,
  "envelopes_written": 100,
  "one_envelope_per_input": true,
  "resumed_from_previous_output": 0,
- "runtime_seconds": 390.6,
- "requests": 1298,
- "bytes_downloaded": 10492824,
+ "runtime_seconds": 393.2,
+ "requests": 1295,
+ "bytes_downloaded": 10482027,
  "third_party_cost_usd": 0.0,
  "cost_model": "official open-data APIs only; no paid connector enabled",
  "latency_ms": {
-  "p50": 14599,
-  "p95": 59512,
-  "max": 88304
+  "p50": 15133,
+  "p95": 59283,
+  "max": 92639
  },
  "terminal_status": {
   "completed": 100
