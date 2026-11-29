@@ -190,7 +190,16 @@ class Fetcher:
         return parser
 
     # -- fetching ---------------------------------------------------------
-    RETRYABLE: Final = frozenset({"timeout", "connection_refused", "dns_failure"})
+    # Faults that clear on their own often enough to be worth another go. The
+    # set is documentation: the retry rule below does not depend on a fault
+    # being named here, because the names can never be exhaustive.
+    RETRYABLE: Final = frozenset({
+        "timeout", "connection_refused", "dns_failure",
+        "connection_reset", "connection_closed", "network_unreachable",
+    })
+    # Status-less outcomes that will answer the same way every time, so retrying
+    # them only spends the source's patience.
+    TERMINAL: Final = frozenset({"unsupported_url", "robots_disallowed", "tls_error"})
     def _record_request(self, byte_count: int = 0) -> None:
         """Record global totals and request statistics for the current worker."""
         with self._stats_lock:
@@ -233,11 +242,29 @@ class Fetcher:
                 continue
             if response.ok:
                 self._note_success(host)
-            transient = response.error in self.RETRYABLE or (response.status or 0) in {502, 503, 504}
+            # A response carrying no HTTP status is not a verdict from the
+            # server: nothing answered. Treating it as final records a permanent
+            # "not available" for a company on the strength of one dropped
+            # socket, so the default for a status-less fault is to try again and
+            # let `retries` bound it. This is the rule, not the named set above:
+            # `network:URLError` is the fallthrough class, it fell outside
+            # RETRYABLE, and so the one registry call every other claim depends
+            # on was never retried at all -- four of fifty companies came back
+            # with an empty envelope on the run that found this.
+            transient = (
+                (response.status or 0) in {502, 503, 504}
+                or response.error in self.RETRYABLE
+                or (response.status is None
+                    and response.error is not None
+                    and response.error not in self.TERMINAL
+                    and not response.error.startswith("unexpected:"))
+            )
             if not transient or attempt >= retries:
                 return response
             attempt += 1
-            time.sleep(0.6 * attempt)
+            # Widening enough to let a reset connection through and then
+            # hammering it 0.6s later is how a blip becomes a block.
+            time.sleep(min(0.8 * (2 ** (attempt - 1)), 4.0))
 
     def _fetch_once(self, url: str, *, accept: str,
                     headers: dict[str, str] | None, method: str,
@@ -339,4 +366,10 @@ def _classify(exc: Exception) -> str:
         return "tls_error"
     if "refused" in text:
         return "connection_refused"
+    if "reset by peer" in text or "connection reset" in text or "broken pipe" in text:
+        return "connection_reset"
+    if "closed connection" in text or "remotedisconnected" in text or "eof occurred" in text:
+        return "connection_closed"
+    if "unreachable" in text or "no route to host" in text:
+        return "network_unreachable"
     return f"network:{type(exc).__name__}"

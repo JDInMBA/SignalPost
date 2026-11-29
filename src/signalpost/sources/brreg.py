@@ -22,7 +22,12 @@ ENTITY = BASE + "/enhetsregisteret/api/enheter/{org}"
 SUBUNIT = BASE + "/enhetsregisteret/api/underenheter/{org}"
 ROLES = BASE + "/enhetsregisteret/api/enheter/{org}/roller"
 GROUP = BASE + "/enhetsregisteret/api/konsernstruktur/{org}"
-SUBUNITS = BASE + "/enhetsregisteret/api/underenheter?overordnetEnhet={org}&size=100"
+SUBUNITS = BASE + "/enhetsregisteret/api/underenheter?overordnetEnhet={org}"
+SUBUNITS_PAGE_SIZE = 100
+# A hospital trust or a city council runs hundreds of registered workplaces.
+# Five pages is 500 of them, which covers every entity in the register bar a
+# handful, and a list that stops short says so rather than reading as complete.
+SUBUNITS_MAX_PAGES = 5
 ACCOUNTS = BASE + "/regnskapsregisteret/regnskap/{org}"
 ACCOUNT_YEARS = BASE + "/regnskapsregisteret/regnskap/aarsregnskap/kopi/{org}/aar"
 ACCOUNT_PDF = BASE + "/regnskapsregisteret/regnskap/aarsregnskap/kopi/{org}/{year}"
@@ -128,10 +133,10 @@ class BrregClient:
     def __init__(self, fetcher: Fetcher) -> None:
         self.http = fetcher
 
-    def _get(self, url: str, *, history: bool = False) -> Response:
+    def _get(self, url: str, *, history: bool = False, retries: int = 2) -> Response:
         if history:
             _reserve_history_slot()
-        return self.http.fetch(url, accept=_JSON, retries=2)
+        return self.http.fetch(url, accept=_JSON, retries=retries)
 
     # -- identity ---------------------------------------------------------
     def entity(self, org: str) -> tuple[dict[str, Any] | None, Response]:
@@ -145,11 +150,16 @@ class BrregClient:
         no industry -- a company we appear to have failed to research, when the
         register describes it perfectly well under another path.
         """
-        resp = self._get(ENTITY.format(org=org))
+        # The one call every other claim hangs off: a company whose name,
+        # address and industry never arrive has nothing to attach a website, a
+        # subunit or an advertisement to, so the envelope comes back empty on
+        # all five categories at once. It is worth more attempts than a page we
+        # merely hoped to read.
+        resp = self._get(ENTITY.format(org=org), retries=4)
         if resp.ok:
             return _json(resp), resp
         if resp.status == 404:
-            sub = self._get(SUBUNIT.format(org=org))
+            sub = self._get(SUBUNIT.format(org=org), retries=4)
             if sub.ok:
                 body = _json(sub)
                 if body is not None:
@@ -278,6 +288,20 @@ class BrregClient:
             evidence_ids=[eid], as_of=resp.retrieved_at,
             note=None if exemption else "register records no opt-out from statutory audit"))
 
+        # Which accounting year the register has on file. Regnskapsregisteret
+        # publishes normalised figures for most filers but not all, so a company
+        # can have filed and still return an empty figure set. The register
+        # states the year regardless, which answers "has it filed, and for when"
+        # without inferring anything from the absence of figures.
+        filed_year = body.get("sisteInnsendteAarsregnskap")
+        claims.append(Claim(
+            field="latest_filing_year", family="financials",
+            value={"accounting_year": filed_year} if filed_year else None,
+            availability=Availability.AVAILABLE if filed_year else Availability.NOT_AVAILABLE,
+            evidence_ids=[eid], as_of=resp.retrieved_at,
+            note=None if filed_year
+            else "register records no submitted annual accounts for this entity"))
+
         # Registry-reported contact points. These double as website candidates.
         contact = {
             "website": body.get("hjemmeside") or None,
@@ -347,10 +371,39 @@ class BrregClient:
 
     # -- registered workplaces -------------------------------------------
     def subunits(self, org: str, eid: str) -> tuple[list[Claim], list[Evidence]]:
-        resp = self._get(SUBUNITS.format(org=org))
-        ev = [_evidence(eid, resp, SourceClass.OFFICIAL_REGISTRY, method="json_embedded_list")]
-        body = _json(resp)
-        rows = _dig(body, "_embedded", "underenheter") or []
+        """Every registered workplace, paged.
+
+        The endpoint caps a page at 100. Read as a single page, OSLO
+        UNIVERSITETSSYKEHUS HF came back with exactly 100 workplaces and no sign
+        that there were more, which is both an understated location list and a
+        hiring miss: Nav keys an advertisement on the workplace, and a workplace
+        missing from this list has its advertisement refused as belonging to
+        another entity.
+        """
+        rows: list[dict[str, Any]] = []
+        ev: list[Evidence] = []
+        resp: Response | None = None
+        total: int | None = None
+        pages_read = 0
+        for page in range(SUBUNITS_MAX_PAGES):
+            url = (f"{SUBUNITS.format(org=org)}"
+                   f"&size={SUBUNITS_PAGE_SIZE}&page={page}")
+            resp = self._get(url)
+            if page == 0 or resp.ok:
+                ev.append(_evidence(f"{eid}-{page}" if page else eid, resp,
+                                    SourceClass.OFFICIAL_REGISTRY,
+                                    method="json_embedded_list"))
+            if not resp.ok:
+                break
+            body = _json(resp)
+            batch = _dig(body, "_embedded", "underenheter") or []
+            rows.extend(batch)
+            pages_read += 1
+            if total is None:
+                total = _dig(body, "page", "totalElements")
+            if len(batch) < SUBUNITS_PAGE_SIZE:
+                break
+        truncated = total is not None and len(rows) < total
         locations = [{
             "organisation_number": r.get("organisasjonsnummer"),
             "name": r.get("navn"),
@@ -361,12 +414,19 @@ class BrregClient:
             "website": r.get("hjemmeside") or None,
             "registered_at": r.get("registreringsdatoEnhetsregisteret"),
         } for r in rows]
+        eids = [e.id for e in ev]
+        if locations and truncated:
+            note = (f"{len(locations)} of {total} registered workplaces read over "
+                    f"{pages_read} page(s); the register holds more than this "
+                    f"agent reads in one run")
+        elif locations:
+            note = None
+        else:
+            note = _empty_note(resp, "registry lists no subunits for this entity")
         return [Claim(
             field="registered_workplaces", family="locations", value=locations or None,
             availability=Availability.AVAILABLE if locations else _empty_state(resp),
-            evidence_ids=[eid], as_of=resp.retrieved_at,
-            note=None if locations else _empty_note(
-                resp, "registry lists no subunits for this entity"))], ev
+            evidence_ids=eids, as_of=resp.retrieved_at, note=note)], ev
 
     # -- group structure --------------------------------------------------
     def group(self, org: str, eid: str) -> tuple[list[Claim], list[Evidence]]:
