@@ -10,7 +10,7 @@ this page. Everything the agent runs on is identical between the two.
 
 ```bash
 git clone https://github.com/JDInMBA/SignalPost.git repo && cd repo
-git checkout a4aa4966dad8bc93d4d19cb4c8dc76750053482c
+git checkout aa7e426228c37812b4059d9ed8fa88c9d737da3a
 python3.12 -m venv .venv
 ./.venv/bin/pip install -r requirements.txt
 ./.venv/bin/pip install --no-deps -e .
@@ -25,11 +25,22 @@ python3.12 -m venv .venv
 | clone + checkout at pinned commit | ok |
 | Nav candidate index present in the clone | **2,211,813 bytes — 6,174 companies, 9,873 advertisements** |
 | declared install step only | ok, no missing dependency |
-| `python -m signalpost run` (10 companies) | **10/10 envelopes, 54.4s, 196 requests, $0.00**, no errors |
+| `python -m signalpost run` (10 companies) | **10/10 envelopes, 101.0s, 206 requests, $0.00**, no errors |
 | `verify.py` after the runtime install | **30/30** |
 | `verify.py` with the declared dev extra | **31/31**, including the explorer payload against the committed envelopes |
-| test suite in the clone | **167 passed** |
+| test suite in the clone | **170 passed** |
 | `viewer/index.html` opens with no server | ok — the run ships as a classic script, not a fetch |
+
+The run figure moves between clean clones and is supposed to. Every run builds
+one national snapshot of open advertisements before it starts, so a
+ten-company run pays the same fixed cost a thousand-company run does, and how
+long that takes depends on how Nav is answering. On this clone the search
+endpoint refused and the change feed stopped answering after 20 pages, so the
+snapshot covered **6,393 of the 12,244 advertisements Nav reported live** — and
+the report says so, with `complete: false` and `exhausted: false`, while every
+affected hiring claim carries the limit in its note. An earlier clone of the
+previous commit finished the same ten companies in 54.4s with a fuller
+snapshot. Neither is a better build; one caught Nav on a better minute.
 
 ### Why the test count needs a second install step
 
@@ -45,7 +56,7 @@ Adding the declared extra is one line, and then the suite runs:
 
 ```bash
 ./.venv/bin/pip install "pytest==8.4.2"   # the version pinned in pyproject.toml [dev]
-./.venv/bin/python -m pytest -q           # 167 passed
+./.venv/bin/python -m pytest -q           # 170 passed
 ./.venv/bin/python verify.py              # 31/31
 ```
 
