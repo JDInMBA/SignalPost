@@ -75,12 +75,12 @@ website — matching the real universe). Full detail in [SMOKE_TEST.md](SMOKE_TE
 |---|---|
 | exactly one terminal envelope per input | **100/100** |
 | run errors | **none** |
-| runtime / requests / cost | **6.6 min** · 1,295 requests · **$0.00** |
-| claims published with a value | **959**, of which **94%** are copies of an official register |
-| all five categories answered | **1/100** here, **55/100** on companies that have a workplace advertising on Nav — see [EVAL.md](EVAL.md) |
+| runtime / requests / cost | **7.5 min** · 1,535 requests · **$0.00** |
+| claims published with a value | **1,061**, of which **75%** rest on an official register alone |
+| all five categories answered | **1/100** here, **20/50** on a draw from Nav's advertisers — see [EVAL.md](EVAL.md) |
 | websites published | **17** from a batch where only 9 have one in the registry |
 | candidates vetoed for carrying another company's organisation number | **5** of 310 examined |
-| refresh re-run: companies reporting a change | **0 / 100** |
+| refresh re-run | **no claim value changed**; 3/100 reported a `minor` availability change, all sites that answered differently |
 
 **Held-out evaluation** — the registry website is hidden and the agent is asked to
 rediscover it, giving ground truth at scale with no hand-labelling

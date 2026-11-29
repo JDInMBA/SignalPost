@@ -374,6 +374,29 @@ advertisement found under the company's own name — and when it is what produce
 the candidates, the claim says so, because a negative reached that way is a
 weaker statement than one reached from a registered name.
 
+## A refusing host is asked three times, not once per company
+
+Nav answers 429 under sustained load, and the client responds correctly: it
+widens that host's floor, doubling the penalty to a 60-second ceiling, and halves
+it again on success. What it did not do was stop asking.
+
+The per-company search runs for any company the candidate lists did not settle,
+so on a batch where the search host is refusing, each company waits out a full
+penalty to be refused again. A hundred-company refresh pass was still running
+after ninety minutes of almost no CPU time, waiting out one minute per company
+for an answer the previous company had already given. The earlier
+fifty-company run's p95 latency of 922 seconds is the same thing measured.
+
+On a thousand-company official run that is the timeout the design exists to
+avoid, and it would score zero — the failure the fixed-cost national snapshot
+was built to prevent, reintroduced through the fallback beside it.
+
+After three consecutive refusals the search is left alone for the rest of the
+run. One success clears the count, because this is a rate limit and not a ban,
+and a run that wrote the channel off for good would lose the only path to a
+company advertising under a trade name. Every claim still reports what it could
+not rule out, so giving up early costs honesty nothing.
+
 ## A company's own advertisement names its website
 
 Fixing the hiring channel turned up a website candidate for free. An employer

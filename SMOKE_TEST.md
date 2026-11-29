@@ -119,12 +119,34 @@ Re-running the identical batch against the first run as the previous snapshot:
 | | |
 |---|---|
 | envelopes | 100/100 |
-| **material changes emitted** | **0** |
-| **companies reporting any change** | **0 / 100** |
+| **claim values that changed** | **0** |
+| availability changes | 10, across 3 companies, all `minor` |
 | errors | none |
+| runtime | 396.6s |
 
-Zero false changes. Claim values are compared in a canonical form that sorts lists
-and drops volatile keys, so a re-fetched page or a re-ordered board is not a change.
+**No claim value changed.** Values are compared in a canonical form that sorts
+lists and drops volatile keys, so a re-fetched page or a re-ordered board is not
+a change, and nothing the agent had already concluded moved on a second look.
+
+What did move is availability, on three companies and only in the site-derived
+families:
+
+| company | change |
+|---|---|
+| AMUNDSEN CAPITAL AS | `blocked` → `not_available` on all seven site families |
+| AQUACULTURETALENT AS | `available` → `failed` on the website and its description |
+| STORM CONSULTING AS | `ambiguous` → `not_available` on the website |
+
+All three are the live web, not the agent: a candidate site that refuses one run
+and answers the next changes what can honestly be said about it. AMUNDSEN's
+candidate refused the first pass and answered the second with nothing to
+publish; AQUACULTURETALENT's answered the first and not the second.
+
+An earlier measurement of this page reported zero changes of any kind, which was
+true on the day it was taken and was being presented as a property of the agent.
+It is not one. The property is that a conclusion does not drift: a published
+value stays the value, and a state that depends on a third party reports what
+that third party did.
 
 ## Hiring
 

@@ -54,6 +54,10 @@ FEED_ENTRY = "https://pam-stilling-feed.nav.no/api/v1/feedentry/{uuid}"
 # refused downstream by the organisation-number check, but they spend the
 # candidate budget that the real advertisement needs.
 DISTINCTIVE_TOKEN_MAX = 3
+# Consecutive refusals after which the per-company search is left alone for the
+# rest of the run. Set low deliberately: each refusal costs a full penalty wait
+# and tells us nothing we did not already know from the one before it.
+SEARCH_REFUSALS_BEFORE_GIVING_UP = 3
 # Shorter tokens are initials, numbers and "avd", which identify nothing.
 TOKEN_MIN_LENGTH = 4
 
@@ -184,6 +188,13 @@ class NavJobsClient:
         # Run-wide ceiling on live per-company searches. Nav rate-limits hard, so
         # an unbounded fallback is what turned a 100-company run into two hours.
         self._live_budget = live_search_budget
+        # Consecutive refusals of the per-company search. The host answers 429
+        # under sustained load and the client then waits out a penalty that
+        # doubles to 60 seconds, so a run that keeps asking spends a minute per
+        # company to be told no again: on a 100-company batch that is an hour
+        # and a half of wall clock buying nothing, and on a 1,000-company
+        # official run it is the timeout the whole design exists to avoid.
+        self._search_refusals = 0
         # Nav's public feed token, kept for the run and refreshed on rejection.
         # Verification falls back to the feed host, so the token is no longer
         # only the snapshot's business.
@@ -774,7 +785,8 @@ class NavJobsClient:
         searched_live = False
         search_blocked = False
         worth_asking = bool(uuids) or len(subunit_list) >= 3
-        if not jobs and not blocked and worth_asking and self._live_budget > 0:
+        if (not jobs and not blocked and worth_asking and self._live_budget > 0
+                and self._search_refusals < SEARCH_REFUSALS_BEFORE_GIVING_UP):
             self._live_budget -= 1
             searched_live = True
             found, search_responses = self.candidate_uuids(
@@ -788,6 +800,13 @@ class NavJobsClient:
             # published as "source unavailable" because this search 429'd
             # afterwards.
             search_blocked = any(r.blocked for r in search_responses)
+            # A host that has refused this many times in a row is refusing the
+            # run, not this company. One success clears it, because the limit is
+            # a rate limit and not a ban.
+            if search_blocked:
+                self._search_refusals += 1
+            elif search_responses:
+                self._search_refusals = 0
             uuids.extend(u for u in found if u not in uuids)
             verify(found)
 

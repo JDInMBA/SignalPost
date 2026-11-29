@@ -10,7 +10,7 @@ this page. Everything the agent runs on is identical between the two.
 
 ```bash
 git clone https://github.com/JDInMBA/SignalPost.git repo && cd repo
-git checkout fbb29b94bbc072b3013c1075b9ee5f6fbbad5b37
+git checkout a4aa4966dad8bc93d4d19cb4c8dc76750053482c
 python3.12 -m venv .venv
 ./.venv/bin/pip install -r requirements.txt
 ./.venv/bin/pip install --no-deps -e .
@@ -25,10 +25,10 @@ python3.12 -m venv .venv
 | clone + checkout at pinned commit | ok |
 | Nav candidate index present in the clone | **2,211,813 bytes — 6,174 companies, 9,873 advertisements** |
 | declared install step only | ok, no missing dependency |
-| `python -m signalpost run` (10 companies) | **10/10 envelopes, 57.1s, 93 requests, $0.00** |
+| `python -m signalpost run` (10 companies) | **10/10 envelopes, 54.4s, 196 requests, $0.00**, no errors |
 | `verify.py` after the runtime install | **30/30** |
 | `verify.py` with the declared dev extra | **31/31**, including the explorer payload against the committed envelopes |
-| test suite in the clone | **165 passed** |
+| test suite in the clone | **167 passed** |
 | `viewer/index.html` opens with no server | ok — the run ships as a classic script, not a fetch |
 
 ### Why the test count needs a second install step
@@ -45,7 +45,7 @@ Adding the declared extra is one line, and then the suite runs:
 
 ```bash
 ./.venv/bin/pip install "pytest==8.4.2"   # the version pinned in pyproject.toml [dev]
-./.venv/bin/python -m pytest -q           # 165 passed
+./.venv/bin/python -m pytest -q           # 167 passed
 ./.venv/bin/python verify.py              # 31/31
 ```
 

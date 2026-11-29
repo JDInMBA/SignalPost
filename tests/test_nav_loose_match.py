@@ -114,3 +114,63 @@ def test_the_count_is_what_was_fetched_not_what_was_nominated():
     jobs = next(c for c in claims if c.field == "job_postings")
     assert "5 candidate advertisements checked" in (jobs.note or ""), jobs.note
     assert "40 candidate" not in (jobs.note or "")
+
+
+# -- a host that is refusing the run is not asked once per company -----------
+
+class _AlwaysRefuses:
+    requests = 0
+    bytes_downloaded = 0
+
+    def __init__(self) -> None:
+        self.searches = 0
+
+    def fetch(self, url, **kw):  # noqa: ANN001
+        from signalpost.http import Response
+        if "api/search" in url:
+            self.searches += 1
+        return Response(url=url, status=429, body=b"", text="", final_url=url)
+
+
+def _ask(client, n: int) -> None:
+    subs = [{"organisation_number": str(810034880 + i), "name": f"AVD {i}"}
+            for i in range(3)]
+    for i in range(n):
+        client.collect(str(998877660 + i), f"COMPANY {i} AS", subunits=subs)
+
+
+def test_a_refusing_search_host_is_left_alone_for_the_rest_of_the_run():
+    """Nav answers 429 under sustained load and the client then waits out a
+    penalty that doubles to 60 seconds. Asking once per company spends a minute
+    each to be told no again - an hour and a half of wall clock on a
+    hundred-company batch, and on a thousand-company official run the timeout
+    this whole design exists to avoid. The refusals say nothing new after the
+    first few."""
+    from signalpost.sources.nav_jobs import SEARCH_REFUSALS_BEFORE_GIVING_UP
+
+    http = _AlwaysRefuses()
+    client = NavJobsClient(http, live_search_budget=100)
+    _ask(client, 40)
+    assert http.searches <= SEARCH_REFUSALS_BEFORE_GIVING_UP * 2, (
+        f"kept asking a refusing host: {http.searches} searches over 40 companies")
+
+
+def test_one_success_clears_the_count_because_it_is_a_rate_limit():
+    """It is a rate limit, not a ban: a host that answers again is available
+    again, and a run must not write off the channel for good."""
+    from signalpost.http import Response
+
+    class _RefusesThenAnswers(_AlwaysRefuses):
+        def fetch(self, url, **kw):  # noqa: ANN001
+            if "api/search" in url:
+                self.searches += 1
+                if self.searches == 1:
+                    body = '{"hits":{"total":{"value":0},"hits":[]}}'
+                    return Response(url=url, status=200, body=body.encode(),
+                                    text=body, final_url=url)
+            return Response(url=url, status=429, body=b"", text="", final_url=url)
+
+    http = _RefusesThenAnswers()
+    client = NavJobsClient(http, live_search_budget=100)
+    _ask(client, 10)
+    assert http.searches > 1, "a single success left the channel written off"
