@@ -1,37 +1,78 @@
 {
- "generated_at": "2026-11-04T17:46:35Z",
+ "generated_at": "2026-11-29T10:25:24Z",
  "envelopes": "out/smoke-envelopes.jsonl",
  "seed": 20261104,
- "method": "every sampled item re-fetched from scratch; an item counts as confirmed when the page carries the company's organisation number or every distinctive token of its legal name",
+ "method": "every sampled item re-fetched from scratch; an item counts as confirmed when the page carries the company's organisation number or every distinctive token of its legal name. For a Nav advertisement the organisation number searched is the advertiser the claim names -- a subunit's advertisement never carries its parent's number -- and the search covers the page source, because Nav states the advertiser as structured data and not in prose. Read websites_by_tier rather than one rate: tier A publishes because the number is on the page, while tier B publishes a registry filing and says so, so a page that never names the company does not contradict it",
  "published_totals": {
-  "websites": 16,
-  "job_advertisements": 0
+  "websites": 17,
+  "job_advertisements": 1
  },
  "websites": {
-  "sampled": 16,
+  "sampled": 17,
   "reachable": 16,
-  "confirmed": 11,
-  "unreachable": 0,
-  "confirmed_rate": 0.6875
+  "confirmed": 12,
+  "unreachable": 1,
+  "confirmed_rate": 0.75
+ },
+ "websites_by_tier": {
+  "A_org_number_on_page": {
+   "sampled": 5,
+   "reachable": 5,
+   "confirmed": 5,
+   "confirmed_rate": 1.0
+  },
+  "B_registry_declared_website": {
+   "sampled": 6,
+   "reachable": 6,
+   "confirmed": 3,
+   "confirmed_rate": 0.5
+  },
+  "C_registry_email_domain_plus_corroboration": {
+   "sampled": 4,
+   "reachable": 4,
+   "confirmed": 3,
+   "confirmed_rate": 0.75
+  },
+  "D_site_identity_name_plus_locator": {
+   "sampled": 1,
+   "reachable": 1,
+   "confirmed": 1,
+   "confirmed_rate": 1.0
+  },
+  "R_registry_declared_site_not_reached": {
+   "sampled": 1,
+   "reachable": 0,
+   "confirmed": 0,
+   "confirmed_rate": null
+  }
  },
  "job_advertisements": {
-  "sampled": 0,
-  "reachable": 0,
-  "confirmed": 0,
+  "sampled": 1,
+  "reachable": 1,
+  "confirmed": 1,
   "unreachable": 0,
-  "confirmed_rate": null
+  "confirmed_rate": 1.0
  },
  "website_detail": [
   {
-   "org": "932193043",
-   "name": "ADVOKATFIRMAET SJØDINMELING AS",
-   "url": "https://sjodinmeling.no/",
+   "org": "813834022",
+   "name": "TRUCKPARTS TRADING AS",
+   "url": "https://autokada.no/",
    "tier": "B_registry_declared_website",
-   "verdict": "confirmed",
+   "verdict": "unconfirmed",
    "organisation_number_on_page": false,
-   "legal_name_on_page": true,
+   "legal_name_on_page": false,
    "domain_spells_the_name": false,
-   "final_url": "https://sjodinmeling.no/"
+   "final_url": "https://autokada.no/"
+  },
+  {
+   "org": "995503115",
+   "name": "LINDERUDGRENDA HUSEIERFORENING",
+   "url": "https://www.linderudgrenda.net",
+   "tier": "R_registry_declared_site_not_reached",
+   "verdict": "unreachable",
+   "status": null,
+   "error": "dns_failure"
   },
   {
    "org": "958474490",
@@ -45,50 +86,6 @@
    "final_url": "https://www.amotbil.no/"
   },
   {
-   "org": "933072819",
-   "name": "FÆR AS",
-   "url": "https://faer.no/",
-   "tier": "A_org_number_on_page",
-   "verdict": "confirmed",
-   "organisation_number_on_page": true,
-   "legal_name_on_page": true,
-   "domain_spells_the_name": false,
-   "final_url": "https://faer.no/"
-  },
-  {
-   "org": "813834022",
-   "name": "TRUCKPARTS TRADING AS",
-   "url": "https://autokada.no/",
-   "tier": "B_registry_declared_website",
-   "verdict": "unconfirmed",
-   "organisation_number_on_page": false,
-   "legal_name_on_page": false,
-   "domain_spells_the_name": false,
-   "final_url": "https://autokada.no/"
-  },
-  {
-   "org": "919220252",
-   "name": "THON SENTER BERGEN AS",
-   "url": "https://thon.no/",
-   "tier": "B_registry_declared_website",
-   "verdict": "unconfirmed",
-   "organisation_number_on_page": false,
-   "legal_name_on_page": false,
-   "domain_spells_the_name": false,
-   "final_url": "https://thon.no/"
-  },
-  {
-   "org": "966981911",
-   "name": "SØVIK & SKÅRAVIK AS",
-   "url": "https://www.sovikskaravik.no/",
-   "tier": "C_registry_email_domain_plus_corroboration",
-   "verdict": "confirmed",
-   "organisation_number_on_page": false,
-   "legal_name_on_page": true,
-   "domain_spells_the_name": true,
-   "final_url": "https://www.sovikskaravik.no/"
-  },
-  {
    "org": "829456672",
    "name": "HAGE & UTEMILJØ AS",
    "url": "https://www.hageutemiljo.no/",
@@ -98,6 +95,50 @@
    "legal_name_on_page": true,
    "domain_spells_the_name": true,
    "final_url": "https://www.hageutemiljo.no/"
+  },
+  {
+   "org": "995127113",
+   "name": "HAUKERØD HAGE OG SKOG AS",
+   "url": "https://www.hageogskog.no/",
+   "tier": "C_registry_email_domain_plus_corroboration",
+   "verdict": "confirmed",
+   "organisation_number_on_page": false,
+   "legal_name_on_page": true,
+   "domain_spells_the_name": false,
+   "final_url": "https://www.hageogskog.no/"
+  },
+  {
+   "org": "932193043",
+   "name": "ADVOKATFIRMAET SJØDINMELING AS",
+   "url": "https://sjodinmeling.no/",
+   "tier": "B_registry_declared_website",
+   "verdict": "confirmed",
+   "organisation_number_on_page": false,
+   "legal_name_on_page": true,
+   "domain_spells_the_name": false,
+   "final_url": "https://sjodinmeling.no/"
+  },
+  {
+   "org": "998560489",
+   "name": "VERA SIMONSSON AS",
+   "url": "https://verasimonsson.com/",
+   "tier": "B_registry_declared_website",
+   "verdict": "confirmed",
+   "organisation_number_on_page": false,
+   "legal_name_on_page": false,
+   "domain_spells_the_name": true,
+   "final_url": "https://verasimonsson.com/"
+  },
+  {
+   "org": "933072819",
+   "name": "FÆR AS",
+   "url": "https://faer.no/",
+   "tier": "A_org_number_on_page",
+   "verdict": "confirmed",
+   "organisation_number_on_page": true,
+   "legal_name_on_page": true,
+   "domain_spells_the_name": false,
+   "final_url": "https://faer.no/"
   },
   {
    "org": "811766542",
@@ -144,48 +185,15 @@
    "final_url": "https://reprofil.no/"
   },
   {
-   "org": "983030203",
-   "name": "AGROTRADE AS",
-   "url": "https://totenlok.no/",
-   "tier": "C_registry_email_domain_plus_corroboration",
-   "verdict": "unconfirmed",
-   "organisation_number_on_page": false,
-   "legal_name_on_page": false,
-   "domain_spells_the_name": false,
-   "final_url": "https://totenlok.no/"
-  },
-  {
-   "org": "995127113",
-   "name": "HAUKERØD HAGE OG SKOG AS",
-   "url": "https://www.hageogskog.no/",
-   "tier": "C_registry_email_domain_plus_corroboration",
-   "verdict": "confirmed",
-   "organisation_number_on_page": false,
-   "legal_name_on_page": true,
-   "domain_spells_the_name": false,
-   "final_url": "https://www.hageogskog.no/"
-  },
-  {
-   "org": "998560489",
-   "name": "VERA SIMONSSON AS",
-   "url": "https://verasimonsson.com/",
+   "org": "919220252",
+   "name": "THON SENTER BERGEN AS",
+   "url": "https://thon.no/",
    "tier": "B_registry_declared_website",
    "verdict": "confirmed",
    "organisation_number_on_page": false,
-   "legal_name_on_page": false,
-   "domain_spells_the_name": true,
-   "final_url": "https://verasimonsson.com/"
-  },
-  {
-   "org": "989594400",
-   "name": "AKERSHUS DEKK AS",
-   "url": "https://www.dekkpartner.no/fetsund/akershus-dekk-as",
-   "tier": "A_org_number_on_page",
-   "verdict": "confirmed",
-   "organisation_number_on_page": true,
    "legal_name_on_page": true,
    "domain_spells_the_name": false,
-   "final_url": "https://www.dekkpartner.no/fetsund/akershus-dekk-as"
+   "final_url": "https://thon.no/"
   },
   {
    "org": "933095274",
@@ -197,7 +205,54 @@
    "legal_name_on_page": false,
    "domain_spells_the_name": false,
    "final_url": "https://andvordgruppen.no/"
+  },
+  {
+   "org": "966981911",
+   "name": "SØVIK & SKÅRAVIK AS",
+   "url": "https://www.sovikskaravik.no/",
+   "tier": "C_registry_email_domain_plus_corroboration",
+   "verdict": "confirmed",
+   "organisation_number_on_page": false,
+   "legal_name_on_page": true,
+   "domain_spells_the_name": true,
+   "final_url": "https://www.sovikskaravik.no/"
+  },
+  {
+   "org": "983030203",
+   "name": "AGROTRADE AS",
+   "url": "https://totenlok.no/",
+   "tier": "C_registry_email_domain_plus_corroboration",
+   "verdict": "unconfirmed",
+   "organisation_number_on_page": false,
+   "legal_name_on_page": false,
+   "domain_spells_the_name": false,
+   "final_url": "https://totenlok.no/"
+  },
+  {
+   "org": "989594400",
+   "name": "AKERSHUS DEKK AS",
+   "url": "https://www.dekkpartner.no/fetsund/akershus-dekk-as",
+   "tier": "A_org_number_on_page",
+   "verdict": "confirmed",
+   "organisation_number_on_page": true,
+   "legal_name_on_page": true,
+   "domain_spells_the_name": false,
+   "final_url": "https://www.dekkpartner.no/fetsund/akershus-dekk-as"
   }
  ],
- "job_detail": []
+ "job_detail": [
+  {
+   "org": "958474490",
+   "name": "ÅMOT BIL AS",
+   "url": "https://arbeidsplassen.nav.no/stillinger/stilling/ddd430d0-22f3-4a5e-8eec-4df60962d236",
+   "advertiser": "972222461",
+   "advertiser_name": "ÅMOT BIL AS",
+   "advertised_by": "registered subunit 972222461 (ÅMOT BIL AS)",
+   "verdict": "confirmed",
+   "organisation_number_on_page": true,
+   "legal_name_on_page": true,
+   "domain_spells_the_name": false,
+   "final_url": "https://arbeidsplassen.nav.no/stillinger/stilling/ddd430d0-22f3-4a5e-8eec-4df60962d236"
+  }
+ ]
 }

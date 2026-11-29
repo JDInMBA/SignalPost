@@ -28,32 +28,58 @@ asserted before each run.
 ## The five categories, on two different populations
 
 The evaluation asks five things of a company: what it does, who runs it, where
-it operates, how the latest filing looks, and whether it is hiring. Measured
-across both, with a category counted only when a value was published:
+it operates, how the latest filing looks, and whether it is hiring. Counted per
+company, and only where a value was published:
 
-| category | population-weighted (n=100) | has an advertising subunit (n=40) |
+```bash
+./.venv/bin/python tools/five_categories.py out/smoke-envelopes.jsonl
+```
+
+| category | population-weighted (n=100) | drawn from Nav's advertisers (n=50) |
 |---|---:|---:|
-| what it does | 99% | 97% |
+| what it does | 99% | 100% |
 | who runs it | 99% | 100% |
 | where it operates | 100% | 100% |
-| latest filing | 100% | 57% |
-| **is it hiring** | **1%** | **97%** |
-| **all five** | **1%** | **55%** |
+| latest filing | 100% | 76% |
+| **is it hiring** | **1%** | **46%** |
+| **all five** | **1%** | **40%** |
+
+"Is it hiring" counts only an open advertisement, verified against this entity's
+own organisation number. A **careers page is deliberately not counted**: it says
+a company recruits, not that it is hiring now, and the brief asks the latter.
+Counting it would read 2% and 52%, with all five at 2% and 46%. The scorer
+prints both so the difference is visible rather than assumed, and the lower
+number is the one reported here.
+
+The right-hand column is a fresh draw, selected from Nav's change feed
+*independently of the agent* and resolved back to parent companies through the
+register, so it cannot be a set of companies the agent happens to do well on.
+Every one of the 50 is advertising. Its run completed 50 of 50 with no errors
+and nothing `blocked`.
 
 The two columns describe the same code on different companies, and the gap
 between them is the single most useful thing measured here.
 
 The committed batch is a population-weighted draw, so it is mostly companies
 with one employee and no website: 99 of 100 are not advertising anywhere,
-which is not a failure to find their advertisements. The right-hand column
-draws companies that have a registered workplace advertising on Nav, and
-hiring coverage goes from 1% to 97% without a line of code changing.
+which is not a failure to find their advertisements. The right-hand column is
+drawn entirely from companies that *are* advertising, and hiring coverage goes
+from 1% to 52% without a line of code changing.
 
-The 57% on filings is the same effect in the other direction. Every one of the
-17 companies without filed accounts is a municipality (`KOMM`) or a unit of one
-(`ORGL`), and Norwegian municipalities report to KOSTRA rather than filing with
-Regnskapsregisteret. Of the companies that can file, 23 of 23 have accounts
-published. `not_available` there is the register's answer, not a gap.
+The 76% on filings is the same effect in the other direction, and every one of
+the 12 companies without a filed accounting year is an entity with nothing to
+file:
+
+| legal form | n | why there is no filing |
+|---|---:|---|
+| `ENK` sole proprietorship | 5 | not required to file with Regnskapsregisteret below the size thresholds |
+| `ORGL` / `FKF` public body | 3 | report to KOSTRA, not to Regnskapsregisteret |
+| `FLI` association | 1 | not required to file |
+| `AS` limited company | 3 | all founded 2025–2026; a first annual filing is not yet due |
+
+`not_available` there is the register's answer, not a gap — which is why the
+claim carries the register's own words (*"register records no submitted annual
+accounts for this entity"*) rather than a blank.
 
 Neither column is the honest headline on its own. The committed batch is kept
 population-weighted because that is what an unseen batch looks like, and
@@ -68,12 +94,15 @@ because without it a reader cannot tell a quiet population from broken code.
 | one envelope per input | 120/120 | 220/220 |
 | **wrong-company publications** | **0** | **0** |
 | exact-entity precision | **100.0%** | **100.0%** |
-| recall, labelled slice | 48.3% | 48.2% |
-| abstention, labelled slice | 50.0% | 50.9% |
-| **new websites on the no-site slice** | **15.0%** | **10.0%** |
-| evidence validity | 1.000 (1164 claims) | 1.000 (2115 claims) |
-| requests per company | 110.1 | 104.6 |
-| latency p50 / p95 | 18.9s / 74.6s | 18.5s / 44.9s |
+| recall, labelled slice | 48.3% | 52.7% |
+| abstention, labelled slice | 50.0% | 46.4% |
+| **new websites on the no-site slice** | **11.7%** | **10.9%** |
+| evidence validity | 1.000 (1423 claims) | 1.000 (2603 claims) |
+| requests per company | 15.6 | 15.5 |
+| latency p50 / p95 | 24.1s / 72.3s | 20.8s / 54.0s |
+
+Both columns are the same code on the same day, with the registry website hidden
+from every path that could reach it.
 
 The no-site discovery rate is the number that matters for the competition: it is
 coverage on the 89.09% of the universe where no other approach has a starting
@@ -84,17 +113,49 @@ improvement, at 100% / 98.2% entity precision.
 
 Hiding the registry website is a deliberate handicap, and it disables the
 declared-website rule that production relies on. A company that *has* a registry
-website is published in production at tier B immediately. So 46.7%/50.9% is a
+website is published in production at tier B immediately. So 48.3%/52.7% is a
 lower bound on a counterfactual, not production recall for that group.
 
 Expected production website coverage, combining both slices:
 
 ```
-0.1091 × (tier B, essentially all reachable sites)  +  0.8909 × ~0.12
- ≈ 0.10                                            +  ≈ 0.11      ≈ 21%
+0.1091 × (tier B, essentially all reachable sites)  +  0.8909 × 0.109
+ ≈ 0.109                                           +  ≈ 0.097     ≈ 21%
 ```
 
 against the **10.91%** a registry-only agent can reach. Roughly double.
+
+### The harness was handing over the answer
+
+A later version added a rule that publishes the website a company *filed with
+the registry* even when no page of it could be read, labelled as unverified and
+with nothing reported from the site. That is correct in production: the filing is
+a licensed registry fact that holds whether or not the host answers today.
+
+It also reads the registry claim directly, and the harness hid the labelled field
+only from candidate generation. So the first run after that change scored **88.2%
+recall**, of which 39 of 98 publications were the hidden label being handed
+straight back. The number was real; the thing it measured was not discovery.
+
+Patching the second path too gives the figure below. Both numbers are worth
+having, as long as each is called what it is:
+
+| | what it measures | validation recall |
+|---|---|---:|
+| registry website hidden from every path | discovery: can the agent find a site it was not told about | **52.7%** |
+| registry website visible, as in production | coverage: what a reviewer's own run publishes | 89.1% |
+
+The 89.1% is not a discovery score and is never quoted as one. It is what the
+agent delivers when the register is allowed to speak, and the 52.7% is what is
+left when it is not.
+
+It is also a floor rather than a ceiling, for a reason worth stating. In the
+hidden run, 39 of those publications are filings the crawler never reached,
+because with the domain hidden it had to guess the domain and guessed wrong. In
+production the filed domain is the *first* candidate and is fetched, so most of
+those 39 arrive as tier B — a site actually read and checked against the
+company — rather than as an unverified filing. The hidden run cannot show that,
+which is the cost of hiding the field.
 
 ### The disagreements, examined one by one
 
@@ -114,7 +175,7 @@ there.
 
 ## The control loop, as it actually ran
 
-Four measured iterations, each kept or rejected on evidence:
+Every iteration kept or rejected on evidence:
 
 | version | change | wrong-company | recall (labelled) | no-site discovery | requests/co |
 |---|---|---:|---:|---:|---:|
@@ -124,6 +185,18 @@ Four measured iterations, each kept or rejected on evidence:
 | v4 | **validation split run** — exposed 2 wrong-company publications v1–v3 never saw | **2** | 52.7% | 9.1% | 99.3 |
 | v5 | tier C needs the name or **two** locators; declared registry website blocks other domains | **1** (the FUSETOOLS alternate domain) | 50.9% | 9.1% | 99.3 |
 | v6 | **code-review fixes** (see below) | **1** (same) | **54.5%** | **10.0%** | 104.6 |
+| v7 | redirect handling, franchise-portal rule, probe before crawl | **0** | 50.9% | 9.1% | **13.9** |
+| v8 | dated feeds, subunit resolution, decoded entities, address-name guard | **0** | **52.7%** | **10.9%** | 15.5 |
+
+v7 cut the cost per company by a factor of seven, so the requests/co column is
+not comparable across the v6/v7 boundary; recall and discovery are.
+
+v8 is the first row whose code contains the registry-declared-website rule, and
+therefore the first row the harness leak could touch. v7's scored run publishes
+no `R_registry_declared_site_not_reached` tier at all, so its 50.9% was never
+inflated by it; v8's 52.7% is measured with that path hidden as well. The 88.2%
+that the same v8 code scores with the path open is reported above as production
+coverage and is not in this table, because this table is about discovery.
 
 **v2 was rejected under the promotion gate**: it bought a 31% cost reduction with
 3.3 points of recall and 3.4 points of discovery. v3 recovered discovery past the
@@ -162,6 +235,179 @@ fixed in the same pass, including `carry_forward` leaving dangling evidence ids 
 every restored claim, a blocked re-crawl being published as an available website,
 and a phone pattern that matched any eight-digit run (so `bestillingsnummer
 20261013` was published as a contact number). All are regression-tested.
+
+## Three faults found by reading a run report instead of a score
+
+The hiring ground-truth run came back with 23 of 50 companies hiring, 13 with
+nothing found, 14 reported as `blocked`, and 4 whose envelope was empty. The
+score says 46%. The report says why, and none of the three reasons was a
+retrieval problem.
+
+**1. The one call everything hangs off was never retried.** Four companies came
+back with no name, no address, no industry, no accounts and no hiring — a
+`failed` envelope and zero of five categories — because the first registry
+request raised a `URLError`. The HTTP layer does retry, the registry client asks
+for retries, and the retry never happened: the error classifier returns
+`network:URLError` for anything it does not recognise by name, and the retry
+rule tested membership of a three-name set that did not contain it. An earlier
+run lost 17 companies the same way.
+
+A response with no HTTP status is not a verdict from the server; nothing
+answered. So the rule is now the opposite way round — a status-less fault is
+retried unless it is one that will answer the same way every time (an
+unfetchable URL, a path `robots.txt` closes, a certificate that does not
+validate, a bug in our own code) — and the classifier names connection resets,
+dropped connections and unreachable networks so the run report says what
+happened instead of `network:URLError` forty times. The registry identity call
+asks for four attempts rather than two, because it is the only call whose
+failure costs all five categories at once.
+
+**2. Nav serves the same advertisement over two hosts, and only one of them was
+used.** `arbeidsplassen.no` carries the search API and the advertisement page;
+they rate-limit together, because they are one host. On this run it answered 429
+while `pam-stilling-feed.nav.no` served 85 consecutive pages without complaint.
+Fourteen companies were published as "hiring source unavailable" with their
+advertisements in reach the whole time.
+
+`/api/v1/feedentry/{uuid}` on the feed host returns the same advertisement as
+JSON, with the advertiser's organisation number as a field rather than as a
+regex match on rendered markup. The page is still tried first, because it is the
+citation a reader can open; the feed stands in when the page's host refuses.
+Checked against each other on 13 live advertisements, the two channels agree on
+the advertiser, the expiry date and the declared homepage 13 times out of 13.
+
+Cross-checking the channels also showed that the feed's *list* status cannot be
+read as the live one. `Temp-Team` was listed `ACTIVE` with a last recorded
+change of 26 November, while the advertisement's own record already read
+`INACTIVE` and carried no expiry date. The page agreed it was shut, by its
+closing date. That is the architecture working: a list entry is a candidate,
+and whether a position is open is settled from the advertisement itself.
+
+Reading the feed's dates exposed a one-day error on the way. The feed states
+when an advertisement stops being served, not its last open day:
+`2026-12-26T00:00:00+01:00` is served up to the start of the 26th, and the 25th
+is the deadline Nav's own page shows a reader. Taken as a calendar day it would
+hold a closed position open for one more day, on the one claim whose entire
+value is being current.
+
+**3. The advertisement page carries three other companies' advertisements.**
+Nav's page embeds recommended advertisements, each with its own `employer`,
+`orgnr`, `status` and `expires`. Every field was read with a first-match search
+over the whole page, which is correct only while Nav happens to serve the
+subject advertisement before its recommendations. On 12 live pages it does, so
+nothing was being published wrongly — but the guarantee was Nav's page ordering,
+and the cost of it changing is every hiring claim in a run naming the wrong
+company, on the exact criterion that has to be clean.
+
+Fields are now read from the advertisement object carrying the uuid that was
+requested, located by matching braces and confirmed by the organisation number
+inside it. Both orderings are regression-tested.
+
+Matching braces outward over third-party input needs a bound, and the first
+version of this did not have one: on a real page it costs about 1.3ms, but
+50,000 stray opening braces made the backward walk quadratic and stalled it for
+94 seconds. Both the scan and the number of candidate openings are capped now,
+and giving up falls back to reading the whole page — the behaviour that existed
+before any of this, so the bound cannot cost coverage.
+
+**4. A refused optional search erased an answer already in hand.** The
+per-company search is supplementary: it runs only when the candidate lists
+produced no open advertisement, because the lists are joined by employer name
+and that name is free text. Its refusal was folded into the same `blocked` flag
+as a refused advertisement read, and `blocked` was tested before every other
+outcome — so a company whose candidates had all been read and had all closed
+was published as "Nav job service refused the request".
+
+Walking the whole 45-day change feed and indexing all 10,717 advertiser names
+settled which companies this hit. `NORDIC SUSHI AS` and `NOVERA AS` are both in
+that index under their exact registered names; both had their candidates read;
+both were reported as source-unavailable. Three others — `BURGERBILL AS`,
+`MAKE FOOD AS`, `SITE SERVICES AS` — are absent under every name they have,
+including all seventeen of their registered `BURGER KING` workplaces, so for
+them a refused search is the honest answer.
+
+A refused search is now decisive only when nothing else was: when the
+advertisement reads themselves were refused, or when there was no candidate to
+read. Otherwise the finding stands and the note records that a differently-named
+advertisement could not be ruled out, which is the part the refusal actually
+costs.
+
+## What the national list cannot be asked, and one thing it can
+
+With those four faults fixed, the hiring misses divide cleanly into two kinds,
+and only one of them is a bug. Walking the whole 45-day feed and indexing all
+10,717 live advertiser names against the 50 ground-truth companies:
+
+| | companies |
+|---|---:|
+| advertiser name matches a registered name exactly | 36 |
+| no exact match, but a distinctive word reaches it | 3 |
+| no name in the national list reaches them at all | 11 |
+
+The 11 are companies advertising under a trade name no register holds:
+`NORDIC SUSHI AS` advertises its branches as `Yo!Sushi`, `BURGERBILL AS` and
+`MAKE FOOD AS` as individual `BURGER KING` restaurants, `DIGG PIZZA AS` under
+each outlet. No name-keyed list can reach those; only the relevance-ranked
+search endpoint can, and that endpoint rate-limits. That is a property of the
+source, and the agent says so on the claim rather than reporting "not hiring".
+
+The 3 are a real miss and are now recovered. `DATASPESIALISTEN AS AVD STRØMMEN`
+advertises as "Dataspesialisten Asavd Strømmen" — its legal form run into the
+workplace name — which no exact key can reach. So a company whose names match
+nothing exactly gets one more pass, matching a name only when every
+distinguishing word of a registered name is in it **and** its rarest word
+identifies a company rather than a trade.
+
+That second condition is the whole design, and the threshold was measured, not
+chosen. At a ceiling of three advertiser names per word the matches are
+Dataspesialisten, `Byggmester Alpha Entreprenør AS` for `ALPHA ENTREPRENØR AS`,
+and `Alver kommune` for one of its own care units. At five it adds
+`Burger King Norge` — the franchisor, a different legal entity — for three
+separate franchisees. At twenty-five it adds `Bankers Pizza` for `GK PIZZA AS`.
+
+Those wrong ones would all be refused by the organisation-number check, so the
+cost is not precision. The cost is the candidate budget: each company verifies
+a bounded number of advertisements, and a franchisor's advertisement in that
+list is one the real one does not get. For the same reason the looser pass runs
+only for a company that matched nothing exactly, so it can never crowd out an
+advertisement found under the company's own name — and when it is what produced
+the candidates, the claim says so, because a negative reached that way is a
+weaker statement than one reached from a registered name.
+
+## A company's own advertisement names its website
+
+Fixing the hiring channel turned up a website candidate for free. An employer
+declares a homepage on its own Nav advertisement, in the same object as the
+organisation number the advertisement has just been checked against — so the
+declaration is attributable to this company and costs no extra request on
+either channel.
+
+It is a candidate and not a fact. The declarations diverge from a company's
+actual site often enough to matter: one bus dealer declares the manufacturer's
+`dealer.volvotrucks.no` page, several care providers declare a careers
+subdomain, and a destination company declares a page on a shared regional
+portal. Publishing them as filed would be a wrong-company fact of exactly the
+kind that has to stay at zero. So a declared homepage enters the same gate as
+every other candidate, below the registry channels and above a name guess, and
+it is published only at a tier the live page supports.
+
+Two smaller things fell out of the same work. The hiring stage was being handed
+the resolved website and ignoring it, so the stages were already independent;
+hiring now runs first, which is what makes the declaration available in time.
+And the shipped index was being read for homepages under the parent's
+organisation number only, although Nav keys an advertisement to the registered
+subunit that is hiring — of the 50 companies in the hiring ground truth, 50
+advertise through a subunit. That lookup now covers every subunit. The shipped
+index happens to carry no homepages at all, so this fix is currently worth
+nothing on its own; it is the live channel that pays.
+
+**The gold set hides this channel.** The gold labels *are* the registry's
+website field, which is why the harness already hides it on all three paths that
+can reach it. Where a Nav declaration agrees with the registry it is the same
+declaration arriving by another route, and this measurement is meant to say
+whether the agent can find a company's site without being told. What the channel
+is worth is therefore reported against coverage on the unlabelled batch, not
+against the gold recall figure.
 
 ## Redirects: chains and franchise portals
 
@@ -227,6 +473,47 @@ The registry **e-mail** domain — a field the public universe file does not eve
 expose — is by far the most productive discovery channel once the website field is
 hidden.
 
+## An independent re-check, and why it is read per tier
+
+`results/accuracy-audit.json` re-fetches every published website and
+advertisement from scratch and asks one question, knowing nothing about why the
+agent accepted it: does this page carry the company's organisation number, or
+every distinctive word of its name?
+
+```bash
+./.venv/bin/python tools/audit_sample.py --envelopes out/smoke-envelopes.jsonl --sample 40
+```
+
+| tier | confirmed from the page alone |
+|---|---:|
+| `A_org_number_on_page` | **5/5** |
+| `B_registry_declared_website` | 3/6 |
+| `C_registry_email_domain_plus_corroboration` | 3/4 |
+| `D_site_identity_name_plus_locator` | **1/1** |
+| published advertisements | **1/1** |
+
+The aggregate is 12 of 16 reachable websites, and that aggregate is the least
+useful number in the file. Tier A publishes *because* the organisation number is
+on the page, so this check can always settle it. Tier B publishes the website a
+company filed with the register and labels it as a filing; a page that never
+spells the company out does not contradict the register, so those three rows are
+the limit of the method rather than errors. Collapsing the two into one rate
+flatters A and maligns B, which is why the audit reports them apart.
+
+**The audit was wrong about advertisements, in our own favour's opposite
+direction.** It reported 0 of 1 confirmed, for three reasons that were all
+properties of the audit: it searched for the *parent's* organisation number on a
+page that carries the *subunit's*, which can never match; it passed an empty
+legal name, so the name check was vacuous; and it read only `normalise_text`
+output, which strips `<script>` contents and so collapses a 107KB advertisement
+to 1,808 characters — and Nav states the advertiser as structured data in that
+payload and nowhere in the prose. Fixed, the advertisement confirms on both
+signals independently: the advertiser number in the source, the advertiser's
+name in the rendered text.
+
+A measurement that scores your own correct work as unverified is as much a
+defect as one that flatters it, and it is the easier of the two to leave alone.
+
 ## Abstention is reported, never hidden
 
 48.2% abstention on the validation labelled slice is printed next to recall in
@@ -236,7 +523,7 @@ near 100%, and the trade-off is stated rather than smoothed.
 ## Regression tests
 
 ```bash
-./.venv/bin/python -m pytest tests -q     # 37 tests
+./.venv/bin/python -m pytest tests -q     # 165 tests
 ```
 
 Covering mod-11 validation, Norwegian name and phone normalisation, the
@@ -244,3 +531,26 @@ address-shaped-name rule, each publication tier, the single-locator rule, the
 declared-website rule, the conflict veto, parked and platform refusals, envelope
 integrity, the audit-trail carry-over, every batch input shape, and the three
 refresh properties.
+
+The hiring and transport faults above each have their own file, so a regression
+has to break a named property rather than a number:
+
+- `tests/test_transient_faults.py` — a status-less fault is retried whatever the
+  classifier called it; faults that will answer the same way are not; an
+  internal bug is not; retries stay bounded; the registry identity call asks for
+  more attempts than a web page.
+- `tests/test_nav_coverage.py` — the county walk reaching the whole national
+  list, truncation reported, the change-feed fallback, closed and
+  not-yet-published advertisements, deterministic selection, a capped count
+  published as a floor, subunit paging.
+- `tests/test_nav_second_channel.py` — the feed channel standing in for a
+  refused page host, the page preferred while it answers, a rotated token
+  refreshed once, the token fetched once per run, an exclusive midnight expiry,
+  a recommended company's advertisement never read as the subject in either page
+  ordering, and a refused supplementary search not erasing a finding.
+- `tests/test_nav_loose_match.py` — a legal form run into a workplace name still
+  found, a trade word refused, every distinguishing word required, the looser
+  pass skipped when a name matched exactly and declared when it did not, and the
+  published candidate arithmetic adding up.
+- `tests/test_published_text.py` — titles as written, decoded descriptions,
+  entity-encoded name matching, address-shaped names refused.

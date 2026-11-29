@@ -40,13 +40,13 @@ so it matches the shape of the official batch rather than flattering the agent:
 | **exactly one terminal envelope per input** | **true** |
 | terminal status | {"completed": 100} |
 | run errors | **none** |
-| runtime | 393s (6.6 min) |
-| requests | 1295 (12.9 per company) |
-| bytes downloaded | 10.5 MB |
-| latency p50 / p95 / max | 15.1s / 59.3s / 92.6s |
+| runtime | 452s (7.5 min) |
+| requests | 1535 (15.3 per company) |
+| bytes downloaded | 18.2 MB |
+| latency p50 / p95 / max | 19.4s / 65.5s / 152.7s |
 | **third-party cost** | **$0.00** |
 
-Extrapolated to the official 1,000-company batch at the same 6 workers: roughly **66 minutes and ~12,950 requests, at $0.00**.
+Extrapolated to the official 1,000-company batch at the same 6 workers: roughly **75 minutes and ~15,350 requests, at $0.00**.
 <!-- /generated -->
 
 ## Coverage by field
@@ -66,16 +66,17 @@ Extrapolated to the official 1,000-company batch at the same 6 workers: roughly 
 | `group_structure` | **11/100** | not_available 89 |
 | `annual_accounts` | **100/100** | — |
 | `annual_account_filings` | **100/100** | — |
+| `latest_filing_year` | **99/100** | not_available 1 |
 | `audit_exemption` | **55/100** | not_available 45 |
-| `official_website` | **17/100** | ambiguous 29, blocked 7, not_available 47 |
-| `website_description` | **15/17** | blocked 1, not_available 1 |
-| `website_contact` | **14/17** | blocked 1, not_available 2 |
-| `website_structured_organisation` | **7/17** | blocked 1, not_available 9 |
-| `company_owned_profiles` | **4/17** | blocked 1, not_available 12 |
-| `company_published_activity` | **1/17** | blocked 1, not_available 15 |
-| `careers_page` | **1/17** | blocked 1, not_available 15 |
-| `job_postings` | **0/100** | not_available 100 |
-| `hiring_signal` | **0/100** | not_available 100 |
+| `official_website` | **17/100** | ambiguous 27, blocked 6, not_available 50 |
+| `website_description` | **16/17** | not_available 1 |
+| `website_contact` | **14/17** | not_available 3 |
+| `website_structured_organisation` | **7/17** | not_available 10 |
+| `company_owned_profiles` | **4/17** | not_available 13 |
+| `company_published_activity` | **1/17** | not_available 16 |
+| `careers_page` | **1/17** | not_available 16 |
+| `job_postings` | **1/100** | not_available 99 |
+| `hiring_signal` | **1/100** | not_available 99 |
 
 The six site-derived families are counted over the 17 companies with a published website, because "the page did not say" and "there is no page" are different findings. A site the registry declares whose host never answered is published but never read, so it reports those families as absent too. The other 83 companies still receive a terminal state on every one of those families — never a blank — so no field is silently skipped.
 <!-- /generated -->
@@ -87,20 +88,20 @@ The six site-derived families are counted over the 17 companies with a published
 |---|---:|
 | companies with a registry website in this batch | 9 |
 | **websites published** | **17** |
-| abstained as `ambiguous` | 29 |
-| `blocked` | 7 |
-| `not_available` | 47 |
+| abstained as `ambiguous` | 27 |
+| `blocked` | 6 |
+| `not_available` | 50 |
 | **candidates vetoed for carrying another company's organisation number** | **5** |
 
 Publication tiers:
 
 - `A_org_number_on_page` — organisation number printed on the page: **5**
-- `B_registry_declared_website` — declared in the registry: **5**
+- `B_registry_declared_website` — declared in the registry: **6**
 - `C_registry_email_domain_plus_corroboration` — registered e-mail domain, corroborated: **4**
 - `D_site_identity_name_plus_locator` — name plus a registered locator: **1**
-- `R_registry_declared_site_not_reached` — filed with the registry, host did not answer: **2**
+- `R_registry_declared_site_not_reached` — filed with the registry, host did not answer: **1**
 
-Only 7 of the 17 published websites came from the registry's own website field. The other 10 were **discovered** and then proved against the site itself, so this batch ends with 17 published websites — 15 of them proved against the page — where the registry field alone offers 9 — an 89% increase. 2 of them is published on the register's word alone, because its host did not answer, and is reported as declared rather than verified.
+Only 7 of the 17 published websites came from the registry's own website field. The other 10 were **discovered** and then proved against the site itself, so this batch ends with 17 published websites — 16 of them proved against the page — where the registry field alone offers 9 — an 89% increase. 1 of them is published on the register's word alone, because its host did not answer, and is reported as declared rather than verified.
 
 The 5 vetoed candidates are the headline risk result: those are pages that matched the company by name or contact details but carried a **different** company's organisation number. A name-similarity agent publishes them. This one does not.
 <!-- /generated -->
@@ -128,7 +129,7 @@ and drops volatile keys, so a re-fetched page or a re-ordered board is not a cha
 ## Hiring
 
 <!-- generated: hiring-negative -->
-`job_postings` came back `not_available` for all 100 companies, which is a real negative rather than a silence: the committed Nav candidate index holds 6,174 companies and 9,873 advertisements, it was consulted for every input, and none of these 100 organisation numbers (or their registered subunits) has an active advertisement. The note on each claim says so.
+`job_postings` resolved for all 100 companies: **1 with an advertisement**, 99 with none registered, and the remaining states below. Every outcome is stated on the claim, so a reader can tell a real negative from a silence.
 <!-- /generated -->
 
 Nav attaches an advertisement to the **registered subunit** that is hiring, not to
@@ -141,18 +142,22 @@ labelled as the subunit's rather than silently absorbed into the parent:
 "advertised_by": "registered subunit 926556916 (PRIMA ASSISTANSE AS AVD AGDER)"
 ```
 
-Over ten companies drawn from the index, this resolves **53 advertisements across
-10 of 10 companies**. Reading the parent number alone resolved none of them.
+This is not an edge case. Fifty companies were drawn from Nav's change feed
+independently of the agent and resolved back to their parents through the
+register: **50 of 50 advertise through a subunit, not under the parent's own
+number.** Reading the parent number alone resolves none of them. `BURGERBILL AS`
+advertising as `BURGER KING REVETAL` is the same problem in miniature, and it is
+why the per-company search exists alongside the name-keyed national list.
 
 The agent distinguishes four outcomes here and never collapses them:
 
 | state | meaning |
 |---|---|
-| `available` | an advertisement was found and its `orgnr` re-verified on the live page |
-| `not_available` | the index and snapshot were consulted; nothing is registered to this entity |
-| `blocked` | Nav refused the request (HTTP 429) |
+| `available` | an advertisement was found, its `orgnr` re-verified on the live page, and its closing date checked against the run date |
+| `not_available` | the index and the national list were consulted; nothing is registered to this entity or its workplaces, and nothing is advertised under their names |
+| `blocked` | Nav refused the request (HTTP 429) **and nothing else settled it** — the advertisement reads themselves were refused, or there was no candidate to read. A refused *supplementary* search does not overwrite a finding the candidates already supported; it is recorded on the note instead |
 | `failed` | nothing was consulted, so no hiring conclusion is drawn |
 
 <!-- generated: hiring-runtime -->
-An earlier build searched Nav once per company. That took **7,402 seconds** for this same batch — a 1,000-company official run would have taken over 20 hours and scored zero on timeout. The shipped design reads a committed candidate index and, only if that is absent, takes one bounded national snapshot. This run: **393 seconds**, a 19x reduction, with hiring coverage intact.
+An earlier build searched Nav once per company. That took **7,402 seconds** for this same batch — a 1,000-company official run would have taken over 20 hours and scored zero on timeout. The shipped design pays one fixed cost instead: a single national snapshot of every open advertisement, taken once per run regardless of batch size, with the committed candidate index as a supplement rather than a substitute. It read **20,942 candidate advertisements** under 12,340 employer names via `change_feed`. This run: **452 seconds** in total, a 16x reduction.
 <!-- /generated -->

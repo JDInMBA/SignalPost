@@ -168,11 +168,11 @@ src/signalpost/
   batch.py         one envelope per input, always
   refresh.py       typed diffs, idempotence, carry-forward
   synthesis.py     supported-only summary
-  sources/         brreg.py, website.py, nav_jobs.py
+  sources/         brreg.py, website.py, feeds.py, nav_jobs.py
 viewer/            the explorer: index.html, app.css, app.js and the run payload
 eval/              gold-set builder, runner and scorer
 experiments/       the measurements that shaped the design
-tools/             declared-cache builders
+tools/             declared-cache builders, generated docs, coverage counters
 tests/             contract, gate and refresh regressions
 ```
 

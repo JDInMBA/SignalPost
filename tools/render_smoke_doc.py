@@ -27,7 +27,7 @@ FIELD_ORDER = ("legal_identity", "operating_status", "stated_purpose",
                "registry_activity", "public_brand_aliases", "registry_contact",
                "registered_employees", "leadership", "registered_workplaces",
                "group_structure", "annual_accounts", "annual_account_filings",
-               "audit_exemption", "official_website",
+               "latest_filing_year", "audit_exemption", "official_website",
                "website_description", "website_contact",
                "website_structured_organisation", "company_owned_profiles",
                "company_published_activity", "careers_page",
@@ -199,13 +199,28 @@ PER_COMPANY_SEARCH_SECONDS = 7402
 def hiring_runtime(rep: dict) -> str:
     runtime = rep["runtime_seconds"]
     factor = PER_COMPANY_SEARCH_SECONDS / runtime if runtime else 0
+    snap = rep.get("nav_run_snapshot") or {}
+    ads = snap.get("advertisements")
+    names = snap.get("distinct_employer_names")
+    source = ((snap.get("fallback") or {}).get("source")
+              or ("search_api" if snap.get("attempted") else None))
+    # "open advertisements" would overstate the change-feed path: that window
+    # holds every advertisement whose status was active when it last changed,
+    # and some have closed since. Whether one is open is settled per
+    # advertisement, from its own page, at publication.
+    label = ("candidate advertisements" if source == "change_feed"
+             else "open advertisements")
+    read = (f" It read **{ads:,} {label}** under {names:,} employer names "
+            f"via `{source}`." if ads and names else "")
     return (f"An earlier build searched Nav once per company. That took "
             f"**{PER_COMPANY_SEARCH_SECONDS:,} seconds** for this same batch — a "
             f"1,000-company official run would have taken over 20 hours and scored "
-            f"zero on timeout. The shipped design reads a committed candidate index "
-            f"and, only if that is absent, takes one bounded national snapshot. This "
-            f"run: **{runtime:.0f} seconds**, a {factor:.0f}x reduction, with hiring "
-            f"coverage intact.")
+            f"zero on timeout. The shipped design pays one fixed cost instead: a "
+            f"single national snapshot of every open advertisement, taken once per "
+            f"run regardless of batch size, with the committed candidate index as a "
+            f"supplement rather than a substitute.{read} This run: "
+            f"**{runtime:.0f} seconds** in total, {_an(factor)} {factor:.0f}x "
+            f"reduction.")
 
 
 BLOCKS = {"run-result": run_result, "coverage": coverage, "discovery": discovery,

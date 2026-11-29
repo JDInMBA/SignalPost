@@ -176,6 +176,13 @@ the heading "statutory purpose": the heading names the field the value came from
 stating that the accounts above are unaudited. No date is published as
 `not_available`, never as "audited" — absence of a record is not a finding.
 
+**`latest_filing_year`** is `sisteInnsendteAarsregnskap`, the accounting year of
+the most recent annual accounts the register has received. It answers "has this
+company filed, and for when" from the entity record itself. Regnskapsregisteret
+publishes normalised figures for most filers but not all, so a company can have
+filed and still return an empty figure set; this field states the year either
+way, which keeps an empty figure set from reading as a company that never filed.
+
 | family | fields |
 |---|---|
 | `identity` | `legal_identity`, `operating_status`, `public_brand_aliases`, `stated_purpose` |
@@ -184,7 +191,7 @@ stating that the accounts above are unaudited. No date is published as
 | `leadership` | `leadership` |
 | `locations` | `registered_workplaces` |
 | `group` | `group_structure` |
-| `financials` | `annual_accounts`, `annual_account_filings`, `audit_exemption` |
+| `financials` | `annual_accounts`, `annual_account_filings`, `latest_filing_year`, `audit_exemption` |
 | `website` | `official_website` |
 | `description` | `registry_activity`, `website_description`, `website_structured_organisation` |
 | `social_profiles` | `company_owned_profiles` |

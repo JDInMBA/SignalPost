@@ -1,21 +1,21 @@
 {
  "run_id": "smoke-100-final",
  "agent": "signalpost-agent/1.0.0",
- "started_at": "2026-11-27T21:15:52Z",
- "completed_at": "2026-11-27T21:22:25Z",
+ "started_at": "2026-11-29T07:36:03Z",
+ "completed_at": "2026-11-29T09:05:14Z",
  "inputs": 100,
  "envelopes_written": 100,
  "one_envelope_per_input": true,
  "resumed_from_previous_output": 0,
- "runtime_seconds": 393.2,
- "requests": 1295,
- "bytes_downloaded": 10482027,
+ "runtime_seconds": 451.8,
+ "requests": 1535,
+ "bytes_downloaded": 18230692,
  "third_party_cost_usd": 0.0,
  "cost_model": "official open-data APIs only; no paid connector enabled",
  "latency_ms": {
-  "p50": 15133,
-  "p95": 59283,
-  "max": 92639
+  "p50": 19448,
+  "p95": 65511,
+  "max": 152676
  },
  "terminal_status": {
   "completed": 100
@@ -32,18 +32,18 @@
    "available": 55
   },
   "careers_page": {
-   "not_available": 91,
-   "blocked": 8,
+   "not_available": 93,
+   "blocked": 6,
    "available": 1
   },
   "company_owned_profiles": {
-   "not_available": 88,
-   "blocked": 8,
+   "not_available": 90,
+   "blocked": 6,
    "available": 4
   },
   "company_published_activity": {
-   "not_available": 91,
-   "blocked": 8,
+   "not_available": 93,
+   "blocked": 6,
    "available": 1
   },
   "group_structure": {
@@ -51,10 +51,16 @@
    "available": 11
   },
   "hiring_signal": {
-   "not_available": 100
+   "not_available": 99,
+   "available": 1
   },
   "job_postings": {
-   "not_available": 100
+   "not_available": 99,
+   "available": 1
+  },
+  "latest_filing_year": {
+   "not_available": 1,
+   "available": 99
   },
   "leadership": {
    "not_available": 1,
@@ -64,9 +70,9 @@
    "available": 100
   },
   "official_website": {
-   "not_available": 47,
-   "ambiguous": 29,
-   "blocked": 7,
+   "not_available": 50,
+   "ambiguous": 27,
+   "blocked": 6,
    "available": 17
   },
   "operating_status": {
@@ -97,27 +103,27 @@
    "available": 97
   },
   "website_contact": {
-   "not_available": 78,
-   "blocked": 8,
+   "not_available": 80,
+   "blocked": 6,
    "available": 14
   },
   "website_description": {
-   "not_available": 77,
-   "blocked": 8,
-   "available": 15
+   "not_available": 78,
+   "blocked": 6,
+   "available": 16
   },
   "website_structured_organisation": {
-   "not_available": 85,
-   "blocked": 8,
+   "not_available": 87,
+   "blocked": 6,
    "available": 7
   }
  },
  "website_publication_tiers": {
   "A_org_number_on_page": 5,
   "D_site_identity_name_plus_locator": 1,
-  "R_registry_declared_site_not_reached": 2,
+  "R_registry_declared_site_not_reached": 1,
   "C_registry_email_domain_plus_corroboration": 4,
-  "B_registry_declared_website": 5
+  "B_registry_declared_website": 6
  },
  "candidates_rejected_for_conflicting_org_number": 5,
  "material_changes": {},
@@ -140,7 +146,37 @@
   "present": true
  },
  "nav_run_snapshot": {
-  "attempted": false
+  "attempted": true,
+  "advertisements": 20942,
+  "distinct_employer_names": 12340,
+  "pages": 47,
+  "slices": 18,
+  "reported_total_active": 12430,
+  "truncated_slices": [
+   "county OSLO",
+   "county VESTLAND",
+   "county AKERSHUS",
+   "county ROGALAND",
+   "county TRØNDELAG",
+   "county NORDLAND",
+   "county MØRE OG ROMSDAL",
+   "county TROMS",
+   "county BUSKERUD",
+   "county ØSTFOLD",
+   "county VESTFOLD"
+  ],
+  "search_api_blocked": true,
+  "blocked": false,
+  "complete": false,
+  "fallback": {
+   "source": "change_feed",
+   "pages": 84,
+   "active_entries_seen": 20966,
+   "window_days": 45,
+   "inactive_entries_skipped": 9337,
+   "distinct_employer_names": 12340,
+   "exhausted": true
+  }
  },
  "declared_caches": [
   {

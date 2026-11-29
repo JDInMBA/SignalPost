@@ -22,13 +22,36 @@ never requested, stored or published.
 
 | surface | endpoint | notes |
 |---|---|---|
-| advertisement page | `arbeidsplassen.nav.no/stillinger/stilling/{uuid}` | `robots.txt` is `User-agent: * / Disallow:` — the whole site is open to crawlers. Carries the advertiser's `orgnr`, which is what binds a posting to the exact entity |
-| search | `arbeidsplassen.nav.no/stillinger/api/search` | documented, unauthenticated. Rate limits hard (HTTP 429); page size caps at 25 and pagination depth is capped |
-| change feed | `pam-stilling-feed.nav.no/api/v1/feed` | official bulk channel, 1,000 entries/page, bearer token from Nav's own public endpoint `…/api/publicToken` |
+| advertisement page | `arbeidsplassen.nav.no/stillinger/stilling/{uuid}` | `robots.txt` is `User-agent: * / Disallow:` — the whole site is open to crawlers. Carries the advertiser's `orgnr`, which is what binds a posting to the exact entity. **Also embeds three *other* companies' advertisements as recommendations**, each with its own `employer`, `orgnr`, `status` and `expires`, so fields are read from the object carrying the requested uuid rather than by first match over the page |
+| search | `arbeidsplassen.nav.no/stillinger/api/search` | documented, unauthenticated. Rate limits hard (HTTP 429). `size=100` is served; `from` past 10,000 answers HTTP 400, so no single query can enumerate the national list (about 12,400 live advertisements). The run snapshot therefore pages it county by county, using the county facet the API itself returns |
+| change feed | `pam-stilling-feed.nav.no/api/v1/feed` | official bulk channel, 1,000 entries/page, bearer token from Nav's own public endpoint `…/api/publicToken`. `If-Modified-Since` on the first page only; pagination by relative `next_url`. List entries carry `uuid`, `status`, `businessName`, `municipal` and `sistEndret`, but no organisation number |
+| advertisement record | `pam-stilling-feed.nav.no/api/v1/feedentry/{uuid}` | the same advertisement as JSON: `status`, and an `ad_content` whose `employer` carries `orgnr` and `homepage`, plus `published`, `expires`, `jobtitle`, `workLocations` and a `link` to the public page. Used when the advertisement page's host refuses — a separate host with a separate rate limit. `expires` is **exclusive**: `…T00:00:00+01:00` means the last open day is the day before, which is the deadline the public page shows |
 
 Licence and terms: <https://arbeidsplassen.nav.no/vilkar-api>. The feed token is
 public, rotates, and is fetched at run time; it is not a credential tied to any
-personal account, so a third party can reproduce any run.
+personal account, so a third party can reproduce any run. It is fetched once per
+run and refreshed once on a 401 or 403.
+
+The feed's list `status` is the status at the last *recorded change*, not the
+status now. `Temp-Team`'s advertisement was listed `ACTIVE` with a last change
+of 26 November while its own record already read `INACTIVE` and carried no
+expiry date. So a list entry is a candidate and nothing more, and whether a
+position is open is settled from the advertisement's own record — its status and
+its closing date — which is what the pipeline does.
+
+The search surface and the advertisement page are one host and rate-limit
+together; the feed is a second host and sustains long reads. That is why
+verification has two channels: the page first, because it is the citation a
+reader can open, and the record when the page's host refuses. Checked against
+each other on live advertisements they agree on the advertiser, the expiry date
+and the declared homepage.
+
+`ad_content.employer.homepage` is a company naming its own site to a government
+service, in the same object as the organisation number the advertisement is
+checked against. It is used as a **website candidate**, never as a published
+fact: the declarations include a manufacturer's dealer page, careers subdomains
+and a shared regional portal, so each is put through the same publication gate
+as any other candidate.
 
 ## Company websites
 
@@ -45,7 +68,7 @@ organisation number, not because of TLS identity. No credential is ever sent.
 
 | cache | what it holds | role |
 |---|---|---|
-| `cache/nav_jobs_index.json` | organisation number → Nav advertisement ids, built by `tools/build_nav_index.py` from the official change feed | **candidate index only.** Every advertisement is re-fetched live and its organisation number re-read from the live page before publication |
+| `cache/nav_jobs_index.json` | organisation number → Nav advertisement ids, built by `tools/build_nav_index.py` from the official change feed | **candidate index only, and a supplement rather than a substitute.** Every advertisement is re-fetched live, its organisation number re-read from the live page, and its closing date checked against the run date before publication. Advertisements close, so an index of any age nominates candidates that have since expired; the national snapshot built on every run is what knows which are open today, and no claim depends on the age of this file |
 
 The index carries `built_at`, `content_sha256`, feed position and counts, and is
 reported in every run report under `declared_caches`. The agent runs correctly

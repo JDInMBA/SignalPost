@@ -28,7 +28,7 @@ python3.12 -m venv .venv
 | `python -m signalpost run` (10 companies) | **10/10 envelopes, 57.1s, 93 requests, $0.00** |
 | `verify.py` after the runtime install | **30/30** |
 | `verify.py` with the declared dev extra | **31/31**, including the explorer payload against the committed envelopes |
-| test suite in the clone | **81 passed** |
+| test suite in the clone | **165 passed** |
 | `viewer/index.html` opens with no server | ok — the run ships as a classic script, not a fetch |
 
 ### Why the test count needs a second install step
@@ -45,7 +45,7 @@ Adding the declared extra is one line, and then the suite runs:
 
 ```bash
 ./.venv/bin/pip install "pytest==8.4.2"   # the version pinned in pyproject.toml [dev]
-./.venv/bin/python -m pytest -q           # 81 passed
+./.venv/bin/python -m pytest -q           # 165 passed
 ./.venv/bin/python verify.py              # 31/31
 ```
 
@@ -57,33 +57,57 @@ second step, which read as though the runtime install provided it. It does not.
 Four organisation numbers drawn from the committed index, researched by the clean
 clone with nothing else available:
 
-| organisation number | verified advertisements |
-|---|---:|
-| 915648460 | 12 |
-| 974795787 | 12 |
-| 976636562 | 1 |
-| 980567583 | 8 |
+| organisation number | name | nominated by the index | published |
+|---|---|---:|---:|
+| 915648460 | SAFE BEMANNING AS | 27 | 3 (a floor) |
+| 974795787 | UNIVERSITETSSYKEHUSET NORD-NORGE HF TROMSØ | 40 | 3 (a floor) |
+| 976636562 | VÅLER KOMMUNE BOLIGER FUNKSJONSHEMMEDE | 1 | 1 |
+| 980567583 | RANDSTAD CARE AS | 8 | **0 — all 8 had closed** |
 
-Each advertisement was re-fetched live from `arbeidsplassen.nav.no` and its
-`orgnr` re-read from that live page before publication; the index only nominated
-the candidate. All 6,174 index keys are mod-11 valid.
+Each advertisement was re-fetched live and its advertiser `orgnr` re-read from
+that live record before publication; the index only nominated the candidate.
+All 6,174 index keys are mod-11 valid.
+
+The two columns are the point. The index is a candidate list, not an answer:
+it nominates 27 and 40 advertisements for the first two companies, of which
+three each are published with `count_is_a_floor` set, so the count is never
+mistaken for the whole picture. And it nominates eight for `RANDSTAD CARE AS`,
+every one of which has since closed — so nothing is published, and the claim
+says why:
+
+> 8 candidate advertisements checked; none advertised by this entity or its
+> registered subunits (0 belonged to another entity, 8 had already closed,
+> 0 no longer served)
+
+An earlier version of this page reported eight open advertisements for that
+company, because the closing date was read from the advertisement and never
+checked against the run date. "Hiring" is the one claim whose entire value is
+being current, so that was a wrong fact about a real company on the criterion
+that has to be clean.
 
 This is the check that failed before: with the index gitignored and the live
 fallback gated on it, a clean clone produced **no hiring coverage at all**.
 
 ### What those four numbers also show
 
-All four are *subunit* numbers. `GET /enhetsregisteret/api/enheter/{org}` answers
-404 for a subunit, so these envelopes carry their advertisements and nothing
-else: `legal_identity` is `not_available` and the summary has no name to use as
-its subject. The states are honest and no claim is wrong, but the rows are thin.
+All four are *subunit* numbers, which is not a coincidence: Nav keys an
+advertisement to the registered workplace that is hiring, never to the parent
+company. In a freshly drawn sample of 50 companies advertising on Nav, 50 of 50
+advertise through a subunit.
 
-The agent does not currently fall back to
+`GET /enhetsregisteret/api/enheter/{org}` answers 404 for a subunit, so when a
+run was given one of these numbers directly, the envelope carried the
+advertisements and nothing else: `legal_identity` was `not_available` and the
+summary had no name to use as its subject. The states were honest and no claim
+was wrong, but the rows were thin, and this page recorded that as a known limit.
+
+It is no longer one. `entity()` now falls back to
 `/enhetsregisteret/api/underenheter/{org}`, which answers for exactly these
 numbers and carries name, address, industry, employee count and the parent's
-organisation number. This does not affect the 100-company batch — every input
-there resolves as an entity, and `legal_identity` is available for 100 of 100 —
-and it is recorded here as a known limit rather than left to be discovered.
+organisation number. The subunit is labelled as one rather than merged into its
+parent: its own address and headcount are published, the parent's number is
+published beside them, and the parent's accounts, roles and share capital are
+left where they belong.
 
 ## Honest states, verified
 
