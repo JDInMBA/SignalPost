@@ -143,11 +143,20 @@ having, as long as each is called what it is:
 | | what it measures | validation recall |
 |---|---|---:|
 | registry website hidden from every path | discovery: can the agent find a site it was not told about | **52.7%** |
-| registry website visible, as in production | coverage: what a reviewer's own run publishes | 89.1% |
+| registry website visible, as in production | coverage: what a reviewer's own run publishes | 87.3% |
 
-The 89.1% is not a discovery score and is never quoted as one. It is what the
+Both rows are this commit, scored into
+`results/eval-validation-score.json` and
+`results/eval-validation-score-production-control.json`. The control was
+previously recorded as 89.1% and measures 87.3% now — two companies out of 110,
+both sites that answered on one day and not another, which is the same churn the
+refresh pass reports.
+
+The 87.3% is not a discovery score and is never quoted as one. It is what the
 agent delivers when the register is allowed to speak, and the 52.7% is what is
-left when it is not.
+left when it is not. The tier breakdown shows why the distinction matters: with
+the register visible, 66 of the 96 publications are tier B and another 14 are
+tier R — 80 of 96 are the register's answer rather than the agent's.
 
 It is also a floor rather than a ceiling, for a reason worth stating. In the
 hidden run, 39 of those publications are filings the crawler never reached,
@@ -227,9 +236,10 @@ at all, so it abstains without ever having looked.
 v8 is the first row whose code contains the registry-declared-website rule, and
 therefore the first row the harness leak could touch. v7's scored run publishes
 no `R_registry_declared_site_not_reached` tier at all, so its 50.9% was never
-inflated by it; v8's 52.7% is measured with that path hidden as well. The 88.2%
-that the same v8 code scores with the path open is reported above as production
-coverage and is not in this table, because this table is about discovery.
+inflated by it; v8's 52.7% is measured with that path hidden as well. The figure
+the same code scores with the path open — 88.2% when it was found, 87.3% on this
+commit — is reported above as production coverage and is not in this table,
+because this table is about discovery.
 
 **v2 was rejected under the promotion gate**: it bought a 31% cost reduction with
 3.3 points of recall and 3.4 points of discovery. v3 recovered discovery past the

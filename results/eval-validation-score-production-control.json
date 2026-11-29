@@ -1,0 +1,108 @@
+{
+ "gold_rows": 220,
+ "envelopes": 220,
+ "one_envelope_per_input": true,
+ "missing_envelopes": [],
+ "labelled_slice": {
+  "companies": 110,
+  "published": 96,
+  "correct_exact_domain": 96,
+  "registry_disagreements_with_org_number_proof": 0,
+  "wrong_company_publications": 0,
+  "abstained": 14,
+  "exact_domain_precision": 1.0,
+  "exact_entity_precision": 1.0,
+  "recall": 0.8727272727272727,
+  "abstention_rate": 0.12727272727272726
+ },
+ "unlabelled_slice": {
+  "companies": 110,
+  "published_new_websites": 12,
+  "discovery_rate": 0.10909090909090909,
+  "candidates_vetoed_for_conflicting_org_number": 7
+ },
+ "publication_tiers": {
+  "A_org_number_on_page": 22,
+  "R_registry_declared_site_not_reached": 14,
+  "B_registry_declared_website": 66,
+  "D_site_identity_name_plus_locator": 4,
+  "C_registry_email_domain_plus_corroboration": 2
+ },
+ "discovery_channels": {
+  "registry_website": 83,
+  "unknown": 14,
+  "name_guess": 9,
+  "registry_email_domain": 2
+ },
+ "wrong_company_detail": [],
+ "registry_disagreement_detail": [],
+ "evidence_validity": {
+  "available_claims": 2699,
+  "with_resolving_evidence": 2699,
+  "rate": 1.0
+ },
+ "family_availability": {
+  "contact": {
+   "available": 237,
+   "not_available": 187,
+   "blocked": 16
+  },
+  "dated_activity": {
+   "available": 21,
+   "not_available": 183,
+   "blocked": 16
+  },
+  "description": {
+   "available": 338,
+   "not_available": 290,
+   "blocked": 32
+  },
+  "financials": {
+   "not_available": 111,
+   "available": 768,
+   "failed": 1
+  },
+  "group": {
+   "not_available": 198,
+   "available": 22
+  },
+  "hiring": {
+   "not_available": 196,
+   "blocked": 16,
+   "available": 8
+  },
+  "identity": {
+   "available": 719,
+   "not_available": 161
+  },
+  "leadership": {
+   "available": 219,
+   "not_available": 1
+  },
+  "locations": {
+   "available": 176,
+   "not_available": 44
+  },
+  "social_profiles": {
+   "available": 34,
+   "not_available": 170,
+   "blocked": 16
+  },
+  "website": {
+   "available": 108,
+   "not_available": 63,
+   "ambiguous": 39,
+   "blocked": 10
+  },
+  "workforce": {
+   "available": 49,
+   "not_available": 171
+  }
+ },
+ "cost": {
+  "requests": 3488,
+  "requests_per_company": 15.9,
+  "latency_p50_ms": 21724,
+  "latency_p95_ms": 51178
+ }
+}

@@ -13,6 +13,7 @@ reader does not have to re-run the agent to check the numbers.
 | `eval-validation-score.json` | held-out scoring, validation split (n=220, zero overlap) — the figures in `EVAL.md`'s Results table |
 | `eval-development-score-v1-baseline.json` | the v1 baseline kept for the promotion-gate comparison in `EVAL.md` |
 | `validation-run-report.json` | the run report for the validation split |
+| `eval-validation-score-production-control.json` | the same validation split with the registry website *visible*, as in production — the coverage figure paired with the discovery one |
 | `eval-validation-score-v6.json` | the v6 validation score, kept for the control-loop table in `EVAL.md` — it holds the one wrong-company publication that produced the redirect rules |
 | `eval-validation-score-v7.json` | the v7 validation score, kept for the same table |
 | `accuracy-audit.json` | every published website and advertisement re-fetched from scratch and re-checked against the page alone — read `websites_by_tier`, not the single rate |
