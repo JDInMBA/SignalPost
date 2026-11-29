@@ -26,6 +26,7 @@ not that company publishing something.
 """
 from __future__ import annotations
 
+import html as _html
 import json
 import re
 from datetime import datetime, timezone
@@ -81,8 +82,23 @@ def _parser() -> etree.XMLParser:
                            huge_tree=False, load_dtd=False, recover=True)
 
 
+_ANY_TAG = re.compile(r"<[^>]*>")
+
+
+def _plain(value: str) -> str:
+    """Readable text from a field that may carry markup or escaping.
+
+    A feed title is routinely wrapped in CDATA, which the XML parser hands back
+    verbatim, so `Nytt kontor &amp; lager` arrives with the escaping intact and
+    `<b>Nytt</b>` with its tags. Both get published as the company's own words
+    unless they are resolved here. Escaped URLs want the same treatment: a feed
+    link written `?a=1&amp;b=2` is the URL `?a=1&b=2`.
+    """
+    return " ".join(_ANY_TAG.sub(" ", _html.unescape(value or "")).split())
+
+
 def _text(node: Any) -> str:
-    return " ".join("".join(node.itertext()).split()) if node is not None else ""
+    return _plain("".join(node.itertext())) if node is not None else ""
 
 
 def _local(tag: Any) -> str:
@@ -162,7 +178,9 @@ def parse_wordpress(body: str) -> list[dict[str, str]]:
             title = title.get("rendered")
         link, published = row.get("link"), row.get("date")
         if isinstance(title, str) and isinstance(link, str):
-            out.append({"title": title, "url": link,
+            # WordPress serves `title.rendered`, which is HTML: an en dash
+            # arrives as `&#8211;`.
+            out.append({"title": _plain(title), "url": link,
                         "published": published if isinstance(published, str) else ""})
     return out
 

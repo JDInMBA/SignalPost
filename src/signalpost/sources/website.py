@@ -20,7 +20,8 @@ from ..http import Fetcher, Response
 from ..identity import site_identity_strings as site_identity_of
 from .feeds import EARLIEST
 from ..normalize import (
-    is_platform_host, name_tokens, normalise_text, registered_domain, strip_accents,
+    is_platform_host, looks_like_address, name_tokens, normalise_text,
+    registered_domain, strip_accents,
 )
 
 # Paths worth trying on a Norwegian company site, Bokmål and Nynorsk included.
@@ -241,6 +242,9 @@ def _safe_iso(year: int, month: int, day: int) -> str | None:
         return None
 
 
+_ANY_TAG = re.compile(r"<[^>]*>")
+
+
 def _decode(text: str) -> str:
     """Resolve HTML entities so a title reads 'halvårsrapport', not 'halv&#xe5;rsrapport'."""
     return " ".join(_html.unescape(text or "").split())
@@ -302,12 +306,21 @@ def _names_the_company(text: str, legal_name: str, org: str, site_domain: str) -
     carry the organisation number, or the domain itself must spell the name.
     A single shared token is not enough: 'thon.no' contains 'thon' but is the
     group's site, not THON SENTER BERGEN AS.
+
+    A name that is really a street address proves nothing by appearing, because
+    a page that lists a building is quoting an address rather than naming
+    itself. The identity gate already refuses to count such a name; this check
+    did not, so AS FRIDTJOF NANSENS PLASS 6 adopted its landlord's homepage and
+    published the group's own description - three business areas and a different
+    legal name - as what this company does. The organisation number below is
+    still accepted, so a page that identifies the company by number is not
+    affected.
     """
     blob = normalise_text(text)
     if org and org in re.sub(r"[^\d]", "", blob):
         return True
     tokens = [t for t in name_tokens(legal_name) if len(t) >= 3]
-    if tokens and all(t in blob for t in tokens):
+    if tokens and not looks_like_address(legal_name) and all(t in blob for t in tokens):
         return True
     joined = "".join(name_tokens(legal_name))
     label = (site_domain or "").split(".")[0].replace("-", "")
@@ -374,7 +387,9 @@ def extract_claims(org: str, domain: str, pages: list[Response],
     title = _title_of(home.text)
     desc = None
     if m := DESC_RE.search(home.text):
-        desc = " ".join(m.group(1).split())
+        # The attribute is HTML, so `p&aring; dekk` is how the page spells
+        # "på dekk". Publishing the raw attribute publishes the escaping.
+        desc = _decode(m.group(1))
     claims.append(Claim(
         field="website_description", family="description",
         value={"title": title, "description": desc} if (title or desc) else None,
@@ -563,8 +578,15 @@ def _clean_phone(raw: str) -> str:
 
 
 def _title_of(html: str) -> str | None:
+    """The page title as the page writes it.
+
+    `normalise_text` lower-cases and exists for substring matching, so routing a
+    published title through it put `fær &ndash; fær` and `profilering, skilt
+    &amp; bildekor drammen` into the description family as this company's own
+    words. Tags are stripped and entities resolved; the capitals stay.
+    """
     if m := TITLE_RE.search(html):
-        return " ".join(normalise_text(m.group(1)).split())[:200] or None
+        return _decode(_ANY_TAG.sub(" ", m.group(1)))[:200] or None
     return None
 
 

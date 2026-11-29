@@ -109,10 +109,11 @@ class BatchConfig:
     enable_jobs: bool = True
     enable_website: bool = True
     nav_index_path: str | None = "cache/nav_jobs_index.json"
-    # One bounded national snapshot, used only when the shipped index is
-    # missing. 40 pages is ~1,000 active advertisements for a fixed ~60s,
-    # independent of batch size.
-    nav_snapshot_pages: int = 40
+    # Request ceiling for the national snapshot of active advertisements. At 100
+    # advertisements per request the whole national list - about 12,000 - fits in
+    # roughly 140 requests, so 220 leaves headroom for county boundaries and for
+    # the list growing, at a fixed cost independent of batch size.
+    nav_snapshot_pages: int = 220
     time_budget_seconds: float | None = None
 
 
@@ -159,23 +160,32 @@ def run_batch(config: BatchConfig) -> BatchResult:
     nav_index, nav_homepages, nav_meta = _load_nav_index(config.nav_index_path)
 
     fetcher = Fetcher(timeout=config.timeout, per_host_delay=config.per_host_delay)
+    # The per-company job search is run-wide and first-come, so a fixed budget on
+    # a large batch spends itself on whichever companies happen to be researched
+    # first. It scales with the batch instead, and stays capped, because it is
+    # the one path here whose cost is not fixed.
+    live_search_budget = min(250, max(40, len(organisations) // 4))
     pipeline = Pipeline(
         fetcher,
         PipelineConfig(run_id=config.run_id, max_site_pages=config.max_site_pages,
                        max_candidates=config.max_candidates,
-                       enable_jobs=config.enable_jobs, enable_website=config.enable_website),
+                       enable_jobs=config.enable_jobs, enable_website=config.enable_website,
+                       nav_live_search_budget=live_search_budget),
         nav_index=nav_index, nav_homepages=nav_homepages,
     )
 
     # One national snapshot of active advertisements for the whole batch. Cost is
     # fixed regardless of batch size; per-company search would be many hours for a
     # 1,000-company run, and a run that times out is not scored at all.
+    #
+    # It is built on every run, not only when the shipped index is missing. The
+    # index is a list of advertisement ids that were active when it was built, and
+    # advertisements close: an index a few weeks old nominates candidates that
+    # have all since expired, and expired candidates answer "is this company
+    # hiring" with nothing. Only the live national list knows what is open today,
+    # so the index supplements it rather than standing in for it.
     nav_snapshot_meta: dict[str, Any] = {"attempted": False}
-    if (
-            config.enable_jobs
-            and not nav_index
-            and config.nav_snapshot_pages > 0
-        ):
+    if config.enable_jobs and config.nav_snapshot_pages > 0:
         print("[nav] building the run snapshot of active advertisements ...")
         try:
             nav_snapshot_meta = {"attempted": True,

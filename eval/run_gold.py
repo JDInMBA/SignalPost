@@ -18,15 +18,43 @@ from signalpost import pipeline as pipeline_module   # noqa: E402
 
 
 def hide_registry_website() -> None:
-    """Patch the entity view so the labelled field is invisible to discovery."""
-    original = pipeline_module.Pipeline._entity_view
+    """Patch every path that can reach the labelled field, so the measurement is
+    discovery and not field-copying.
 
-    def patched(self, env):  # noqa: ANN001
-        view = original(self, env)
+    Three paths read it. Candidate generation reads the flat entity view. The
+    registry-declared fallback reads the registry claim directly and publishes
+    the filed website as a site the agent never opened - correct in production,
+    but in this evaluation it hands over the answer being measured. Patching only
+    the first left 39 of 98 publications in a 110-company run coming straight
+    from the label, which turned a discovery score into a copy score.
+
+    The third is the homepage a company declares on its own Nav advertisement.
+    That is a genuinely separate filing, in a different system, and it diverges
+    often enough to be worth having in production: one bus company declares the
+    manufacturer's dealer page, several declare a careers subdomain. But where
+    it agrees with the registry it is the same declaration arriving by another
+    route, and this measurement is meant to say whether the agent can find a
+    company's site without being told it. So it is hidden here as well, and what
+    the channel is worth in production is reported separately, against coverage
+    rather than against a label.
+    """
+    original_view = pipeline_module.Pipeline._entity_view
+
+    def patched_view(self, env):  # noqa: ANN001
+        view = original_view(self, env)
         view["website"] = None
         return view
 
-    pipeline_module.Pipeline._entity_view = patched
+    pipeline_module.Pipeline._entity_view = patched_view
+    pipeline_module.Pipeline._registry_declared_site = staticmethod(
+        lambda env, attempts=None: None)
+
+    original_website = pipeline_module.Pipeline._website
+
+    def patched_website(self, env, org, strategies, *, job_homepages=None):  # noqa: ANN001
+        return original_website(self, env, org, strategies, job_homepages=None)
+
+    pipeline_module.Pipeline._website = patched_website
 
 
 def main() -> int:
@@ -43,7 +71,8 @@ def main() -> int:
 
     if not args.keep_website:
         hide_registry_website()
-        print("[eval] registry website hidden from the agent", file=sys.stderr)
+        print("[eval] registry website hidden from discovery and from the "
+              "registry-declared fallback", file=sys.stderr)
 
     result = run_batch(BatchConfig(
         organisations=args.gold, output=args.output, run_id="gold-eval",

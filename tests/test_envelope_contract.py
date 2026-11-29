@@ -278,7 +278,10 @@ def test_incomplete_nav_snapshot_does_not_claim_no_jobs():
 
     assert jobs_claim.availability is Availability.NOT_AVAILABLE
     assert jobs_claim.value is None
-    assert "snapshot was incomplete" in jobs_claim.note
+    # The note must say the question is unresolved, not that the answer is no,
+    # and it must say which limit left it unresolved.
+    assert "not the same as none existing" in jobs_claim.note
+    assert "did not cover the whole list" in jobs_claim.note
 
 def test_unconsulted_hiring_source_is_not_reported_as_nothing_found():
     """Never claim a search that did not happen.
@@ -310,7 +313,7 @@ def test_index_hit_that_matches_nothing_is_a_real_negative():
     claims, _ = client.collect("810034882", "SANDNES ELEKTRISKE AS")
     jobs = next(c for c in claims if c.field == "job_postings")
     assert jobs.availability is Availability.NOT_AVAILABLE
-    assert "no active advertisement is registered" in (jobs.note or "")
+    assert "none is registered to this organisation number" in (jobs.note or "")
 
 
 def test_published_domain_follows_the_redirect():

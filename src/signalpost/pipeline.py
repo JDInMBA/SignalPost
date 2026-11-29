@@ -39,6 +39,11 @@ class PipelineConfig:
     enable_website: bool = True
     enable_name_guesses: bool = True
     tier_d_enabled: bool = True
+    # Run-wide ceiling on per-company job searches. One is spent only when the
+    # candidate lists produced no open advertisement for a company that is
+    # plausibly advertising, so this is a fallback budget rather than a
+    # per-company cost. `run_batch` scales it with the batch size.
+    nav_live_search_budget: int = 40
 
 
 class Pipeline:
@@ -57,6 +62,7 @@ class Pipeline:
         self.nav_homepages = nav_homepages or {}
         self.jobs = NavJobsClient(
             fetcher,
+            live_search_budget=config.nav_live_search_budget,
             # A declared cache must never be able to fail a run: a truncated or
             # hand-edited index file would otherwise raise before any envelope is
             # written, losing the whole batch.
@@ -91,8 +97,15 @@ class Pipeline:
 
         try:
             self._official(env, organisation_number, strategies)
-            site_domain = self._website(env, organisation_number, strategies)
-            self._external(env, organisation_number, strategies, site_domain)
+            # Hiring runs before the website stage. It never depended on the
+            # website - it was handed `site_domain` and ignored it - and running
+            # it first means a verified advertisement's declared homepage is
+            # available as a website candidate. That declaration is the company
+            # itself naming its site to a government service, under the
+            # organisation number the advertisement was just checked against.
+            declared_homepages = self._external(env, organisation_number, strategies)
+            self._website(env, organisation_number, strategies,
+                          job_homepages=declared_homepages)
         except Exception as exc:  # pragma: no cover - defensive, must never drop a row
             env.errors.append(RunError(
                 stage="pipeline", kind=type(exc).__name__, detail=str(exc)[:300],
@@ -177,13 +190,36 @@ class Pipeline:
             "aliases": aliases,
         }
 
-    def _website(self, env: CompanyEnvelope, org: str, strategies: list[str]) -> str | None:
+    def _website(self, env: CompanyEnvelope, org: str, strategies: list[str], *,
+                 job_homepages: list[str] | None = None) -> str | None:
         if not self.config.enable_website:
             return None
         by_field = {c.field: c for c in env.claims}
         entity = self._entity_view(env)
         subunits = (by_field.get("registered_workplaces").value or []) if by_field.get("registered_workplaces") else []
-        job_homepages = [h for h in [self.nav_homepages.get(org)] if h]
+        # Nav keys an advertisement to the registered subunit that is hiring, not
+        # to the parent, so a homepage declared on an advertisement is filed
+        # under the subunit's number far more often than the parent's. Looking
+        # only under the parent threw away most of this channel: of the fifty
+        # companies in the hiring ground truth, fifty advertise through a
+        # subunit. The declaration is a candidate like any other and is still
+        # proved against the live page before anything is published.
+        # Declared on an advertisement this run verified as this company's,
+        # then from the shipped index. Nav keys an advertisement to the
+        # registered subunit that is hiring rather than to the parent, so the
+        # index is read under every subunit number as well: of the fifty
+        # companies in the hiring ground truth, fifty advertise through a
+        # subunit, and looking only under the parent discarded the channel.
+        homepages: list[str] = []
+        seen_home: set[str] = set()
+        for home in list(job_homepages or []) + [
+                self.nav_homepages.get(key) for key in
+                [org, *(str(sub.get("organisation_number") or "").strip()
+                        for sub in subunits)] if key]:
+            if home and home not in seen_home:
+                seen_home.add(home)
+                homepages.append(home)
+        job_homepages = homepages
 
         candidates = generate(entity, subunits=subunits, job_homepages=job_homepages,
                               include_name_guesses=self.config.enable_name_guesses,
@@ -380,7 +416,14 @@ class Pipeline:
         feed_items: list[dict[str, str]] = []
         feed_source = None
         if pages:
-            feed_items, feed_source = self.feeds.harvest(cand.domain, pages[0])
+            # The domain the crawl landed on, not the candidate it started from.
+            # smco.no serves from sjodinmeling.no, so its feed names the landed
+            # domain on every item; checked against the candidate, every one of
+            # them reads as another company's post and is dropped. The published
+            # website claim already records the landed domain for the same
+            # reason.
+            landed = registered_domain(pages[0].final_url or pages[0].url) or cand.domain
+            feed_items, feed_source = self.feeds.harvest(landed, pages[0])
         claims, evidence = extract_claims(org, cand.domain, pages, info, "ev-web",
                                           legal_name=env.legal_name or "",
                                           feed_items=feed_items,
@@ -401,17 +444,19 @@ class Pipeline:
         strategies.append(f"website_{cand.channel}_v1")
         return cand.domain
 
-    def _external(self, env: CompanyEnvelope, org: str, strategies: list[str],
-                  site_domain: str | None) -> None:
+    def _external(self, env: CompanyEnvelope, org: str,
+                  strategies: list[str]) -> list[str]:
+        """The hiring family, and the homepages its verified advertisements declare."""
+        homepages: list[str] = []
         if not self.config.enable_jobs:
-            return
+            return homepages
         by_field = {c.field: c for c in env.claims}
         subunits = (by_field.get("registered_workplaces").value or []) if by_field.get("registered_workplaces") else []
         aliases = (by_field.get("public_brand_aliases").value or []) if by_field.get("public_brand_aliases") else []
         try:
             claims, evidence = self.jobs.collect(
                 org, env.legal_name or "", aliases=aliases, subunits=subunits,
-                eid_prefix="ev-jobs")
+                eid_prefix="ev-jobs", homepages_out=homepages)
             env.claims.extend(claims)
             env.evidence.extend(evidence)
             strategies.append("nav_jobs_v1")
@@ -422,6 +467,7 @@ class Pipeline:
             env.claims.append(Claim(field="job_postings", family="hiring",
                                     availability=Availability.FAILED,
                                     note=f"job connector raised {type(exc).__name__}"))
+        return homepages
 
     # -- bookkeeping ------------------------------------------------------
     def _finalise(self, env: CompanyEnvelope, started_wall: float, started_requests: int,

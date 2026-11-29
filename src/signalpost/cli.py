@@ -37,9 +37,12 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--no-jobs", action="store_true", help="disable the Nav hiring connector")
     run.add_argument("--no-website", action="store_true", help="disable website discovery")
     run.add_argument("--nav-index", default="cache/nav_jobs_index.json")
-    run.add_argument("--nav-snapshot-pages", type=int, default=40,
-                     help="pages of the national active-advertisement list to fetch "
-                          "once per run (25 advertisements per page)")
+    run.add_argument("--nav-snapshot-pages", type=int, default=220,
+                     help="request ceiling for the once-per-run snapshot of the "
+                          "national active-advertisement list (100 advertisements "
+                          "per request; the whole list is about 140 requests). 0 "
+                          "skips the snapshot and leaves hiring to the shipped "
+                          "candidate index alone")
     run.add_argument("--time-budget-seconds", type=float, default=None,
                      help="stop researching new companies after this many seconds; "
                           "remaining inputs still receive a terminal envelope")

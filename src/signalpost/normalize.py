@@ -5,6 +5,7 @@ replayed from a stored snapshot without network access.
 """
 from __future__ import annotations
 
+import html as _html
 import re
 import unicodedata
 
@@ -76,9 +77,17 @@ def strip_accents(value: str) -> str:
 
 
 def normalise_text(html_or_text: str) -> str:
-    """Lower-cased, tag-free, whitespace-collapsed text for substring matching."""
+    """Lower-cased, tag-free, whitespace-collapsed text for substring matching.
+
+    HTML entities are resolved before matching. A Norwegian page that writes its
+    own name as `S&oslash;vik &amp; Sk&aring;ravik` does not contain the tokens
+    `søvik` or `skåravik` until it is decoded, so the identity check was failing
+    on precisely the names that need reading. Tags are stripped again afterwards,
+    because decoding can turn an escaped tag back into a real one.
+    """
     txt = _TAGS.sub(" ", html_or_text)
     txt = _ANYTAG.sub(" ", txt)
+    txt = _ANYTAG.sub(" ", _html.unescape(txt))
     txt = unicodedata.normalize("NFKC", txt)
     txt = txt.replace(" ", " ").lower()
     return _WS.sub(" ", txt).strip()

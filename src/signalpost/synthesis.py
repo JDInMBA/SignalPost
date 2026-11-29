@@ -354,6 +354,7 @@ def build(envelope: CompanyEnvelope) -> dict[str, Any]:
     reported_activity = _available(claims.get("registry_activity"))
     site_desc = _available(claims.get("website_description")) or {}
     accounts = _available(claims.get("annual_accounts")) or []
+    filed_year = (_available(claims.get("latest_filing_year")) or {}).get("accounting_year")
     leaders = _available(claims.get("leadership")) or []
     workplaces = _available(claims.get("registered_workplaces")) or []
     jobs_claim = claims.get("job_postings")
@@ -419,6 +420,14 @@ def build(envelope: CompanyEnvelope) -> dict[str, Any]:
         # revenue at all, so this falls through to the balance sheet rather
         # than reporting no trend for them.
         trend = _trend(ordered, latest.get("currency"))
+    # Regnskapsregisteret publishes normalised figures for most filers but not
+    # all, so an empty figure set is not the same fact as a company that has
+    # never filed. The entity record names the accounting year either way, and
+    # saying which year is on file beats saying nothing about the filing.
+    if financial_line is None and filed_year:
+        financial_line = (
+            f"The register records annual accounts submitted for {filed_year}; "
+            "the accounts register returned no figures for this entity.")
     trend_line = _trend_sentence(trend)
 
     lead = _lead_fact(name, adverse, latest, trend, claims.get("annual_accounts"),

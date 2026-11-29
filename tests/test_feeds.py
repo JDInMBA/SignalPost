@@ -130,3 +130,64 @@ def test_only_a_declared_feed_type_is_followed():
             '<link rel="alternate" type="text/html" href="/en/">'
             '<link rel="alternate" hreflang="en" href="/en/other">')
     assert declared_feeds(html, "https://acme.no/") == ["https://acme.no/feed"]
+
+
+def test_a_cdata_title_is_published_as_text_not_as_markup():
+    """A feed title is routinely wrapped in CDATA, which the XML parser returns
+    verbatim. `<b>Nytt</b> kontor &amp; lager` is then published as this
+    company's own words, tags and escaping included."""
+    rss = """<?xml version="1.0"?><rss version="2.0"><channel>
+      <item><title><![CDATA[<b>Nytt</b> kontor &amp; lager p&aring; Fors&oslash;k]]></title>
+            <link>https://acme.no/nyheter/kontor?a=1&amp;b=2</link>
+            <pubDate>Tue, 15 Oct 2024 10:30:00 +0200</pubDate></item>
+    </channel></rss>"""
+    item = parse_feed(rss)[0]
+    assert item["title"] == "Nytt kontor & lager på Forsøk"
+    # An escaped URL is the unescaped URL; `&amp;` in a link is not part of it.
+    assert item["url"] == "https://acme.no/nyheter/kontor?a=1&b=2"
+
+
+def test_a_wordpress_rendered_title_is_decoded():
+    body = ('[{"title":{"rendered":"Nytt kontor &#8211; Oslo"},'
+            '"link":"https://acme.no/blogg/kontor","date":"2025-02-11T12:00:00"}]')
+    assert parse_wordpress(body)[0]["title"] == "Nytt kontor – Oslo"
+
+
+def test_a_feed_is_checked_against_the_domain_the_crawl_landed_on():
+    """smco.no serves from sjodinmeling.no, so its feed names the landed domain
+    on every item. Checked against the candidate the crawl started from, every
+    item reads as another company's post and is dropped - the same mistake the
+    published website claim already avoids by recording the landed domain."""
+    from signalpost.http import Response
+    from signalpost.normalize import registered_domain
+    from signalpost.sources.feeds import FeedHarvester
+
+    feed = """<?xml version="1.0"?><rss version="2.0"><channel>
+      <item><title>Nytt kontor</title>
+            <link>https://sjodinmeling.no/nyheter/kontor</link>
+            <pubDate>Tue, 15 Oct 2024 10:30:00 +0200</pubDate></item>
+    </channel></rss>"""
+
+    class _Stub:
+        requests = 0
+        bytes_downloaded = 0
+
+        def fetch(self, url, **kw):  # noqa: ANN001
+            body = feed if url.endswith("/feed") else ""
+            status = 200 if body else 404
+            return Response(url=url, status=status, body=body.encode(), text=body,
+                            final_url=url)
+
+    # The home response is what the crawl landed on, after the redirect.
+    home = Response(url="https://smco.no/", status=200, body=b"<html></html>",
+                    text="<html></html>", final_url="https://sjodinmeling.no/",
+                    redirect_chain=["https://sjodinmeling.no/"])
+    landed = registered_domain(home.final_url)
+    assert landed == "sjodinmeling.no"
+
+    items, source = FeedHarvester(_Stub()).harvest(landed, home)
+    assert [i["url"] for i in items] == ["https://sjodinmeling.no/nyheter/kontor"]
+    assert source is not None
+
+    # The candidate the crawl started from finds nothing, which is the bug.
+    assert FeedHarvester(_Stub()).harvest("smco.no", home) == ([], None)
