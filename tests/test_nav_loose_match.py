@@ -174,3 +174,21 @@ def test_one_success_clears_the_count_because_it_is_a_rate_limit():
     client = NavJobsClient(http, live_search_budget=100)
     _ask(client, 10)
     assert http.searches > 1, "a single success left the channel written off"
+
+
+def test_the_breaker_is_not_permanent():
+    """Three refusals in a bad first minute are likely - the snapshot has just
+    finished hammering the same host - and must not cost the search channel for
+    the rest of a thousand-company run. It is the only way to reach a company
+    advertising under a trade name no register holds."""
+    from signalpost.sources.nav_jobs import (
+        SEARCH_REFUSALS_BEFORE_GIVING_UP, SEARCH_RETRY_AFTER_COMPANIES,
+    )
+
+    http = _AlwaysRefuses()
+    client = NavJobsClient(http, live_search_budget=10_000)
+    _ask(client, SEARCH_RETRY_AFTER_COMPANIES * 3)
+    assert http.searches > SEARCH_REFUSALS_BEFORE_GIVING_UP, (
+        "the channel was written off for the whole run")
+    # Still a small multiple of the threshold, not once per company.
+    assert http.searches <= SEARCH_REFUSALS_BEFORE_GIVING_UP * 6, http.searches

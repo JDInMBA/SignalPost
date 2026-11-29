@@ -58,6 +58,13 @@ DISTINCTIVE_TOKEN_MAX = 3
 # rest of the run. Set low deliberately: each refusal costs a full penalty wait
 # and tells us nothing we did not already know from the one before it.
 SEARCH_REFUSALS_BEFORE_GIVING_UP = 3
+# Companies to let pass before probing a refusing host again. The breaker must
+# not be permanent: three refusals in a bad first minute - likely, since the
+# snapshot has just finished hammering the same host - would otherwise cost the
+# search channel for the rest of a thousand-company run, and that channel is the
+# only way to reach a company advertising under a trade name no register holds.
+# One wasted penalty wait per fifty companies buys the channel back.
+SEARCH_RETRY_AFTER_COMPANIES = 50
 # Shorter tokens are initials, numbers and "avd", which identify nothing.
 TOKEN_MIN_LENGTH = 4
 
@@ -195,6 +202,8 @@ class NavJobsClient:
         # and a half of wall clock buying nothing, and on a 1,000-company
         # official run it is the timeout the whole design exists to avoid.
         self._search_refusals = 0
+        # Companies seen since the breaker tripped, so that it can re-arm.
+        self._since_refusal = 0
         # Nav's public feed token, kept for the run and refreshed on rejection.
         # Verification falls back to the feed host, so the token is no longer
         # only the snapshot's business.
@@ -785,8 +794,17 @@ class NavJobsClient:
         searched_live = False
         search_blocked = False
         worth_asking = bool(uuids) or len(subunit_list) >= 3
+        tripped = self._search_refusals >= SEARCH_REFUSALS_BEFORE_GIVING_UP
+        if tripped:
+            self._since_refusal += 1
+            if self._since_refusal >= SEARCH_RETRY_AFTER_COMPANIES:
+                # Re-arm with one attempt: a rate limit passes, and the cost of
+                # finding out is a single penalty wait.
+                self._search_refusals = 0
+                self._since_refusal = 0
+                tripped = False
         if (not jobs and not blocked and worth_asking and self._live_budget > 0
-                and self._search_refusals < SEARCH_REFUSALS_BEFORE_GIVING_UP):
+                and not tripped):
             self._live_budget -= 1
             searched_live = True
             found, search_responses = self.candidate_uuids(
@@ -807,6 +825,7 @@ class NavJobsClient:
                 self._search_refusals += 1
             elif search_responses:
                 self._search_refusals = 0
+                self._since_refusal = 0
             uuids.extend(u for u in found if u not in uuids)
             verify(found)
 

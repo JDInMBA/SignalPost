@@ -94,12 +94,12 @@ because without it a reader cannot tell a quiet population from broken code.
 | one envelope per input | 120/120 | 220/220 |
 | **wrong-company publications** | **0** | **0** |
 | exact-entity precision | **100.0%** | **100.0%** |
-| recall, labelled slice | 48.3% | 52.7% |
-| abstention, labelled slice | 50.0% | 46.4% |
+| recall, labelled slice | 50.0% | 52.7% |
+| abstention, labelled slice | 48.3% | 46.4% |
 | **new websites on the no-site slice** | **11.7%** | **10.9%** |
-| evidence validity | 1.000 (1423 claims) | 1.000 (2603 claims) |
-| requests per company | 15.6 | 15.5 |
-| latency p50 / p95 | 24.1s / 72.3s | 20.8s / 54.0s |
+| evidence validity | 1.000 (1426 claims) | 1.000 (2603 claims) |
+| requests per company | 15.9 | 15.6 |
+| latency p50 / p95 | 22.7s / 73.1s | 22.5s / 54.2s |
 
 Both columns are the same code on the same day, with the registry website hidden
 from every path that could reach it.
@@ -113,7 +113,7 @@ improvement, at 100% / 98.2% entity precision.
 
 Hiding the registry website is a deliberate handicap, and it disables the
 declared-website rule that production relies on. A company that *has* a registry
-website is published in production at tier B immediately. So 48.3%/52.7% is a
+website is published in production at tier B immediately. So 50.0%/52.7% is a
 lower bound on a counterfactual, not production recall for that group.
 
 Expected production website coverage, combining both slices:
@@ -173,6 +173,26 @@ separately as `registry_disagreements_with_org_number_proof`, never as
 wrong-company. `FUSETOOLS` is **not** given that benefit, because the proof is not
 there.
 
+## Every figure here has a committed artifact
+
+The scores in the table above are `results/eval-development-score.json` and
+`results/eval-validation-score.json`, written by `eval/score.py` from the runs
+the commands above reproduce.
+
+They had to be re-run to say that. The table previously carried v8's figures
+while `results/` held v6's and v7's, and `results/README.md` presented those
+files as the backing for it — so a reviewer who opened the JSON got 54.5% or
+50.9% where the table said 52.7%. The v8 scores existed when they were written
+down and were never committed. Both splits are now re-run on this commit, both
+scores are committed, and the two earlier files are renamed
+`eval-validation-score-v6.json` and `-v7.json`, which is what they always were:
+records kept for the control-loop table below, where v6 holds the single
+wrong-company publication that produced the redirect rules.
+
+A number in a document that disagrees with the file the document points at is
+worse than no number, because the reader cannot tell which one is the
+measurement.
+
 ## The control loop, as it actually ran
 
 Every iteration kept or rejected on evidence:
@@ -187,9 +207,22 @@ Every iteration kept or rejected on evidence:
 | v6 | **code-review fixes** (see below) | **1** (same) | **54.5%** | **10.0%** | 104.6 |
 | v7 | redirect handling, franchise-portal rule, probe before crawl | **0** | 50.9% | 9.1% | **13.9** |
 | v8 | dated feeds, subunit resolution, decoded entities, address-name guard | **0** | **52.7%** | **10.9%** | 15.5 |
+| v9 | transient-fault retries, two hiring channels, declared-homepage candidate, refusing-host breaker | **0** | **52.7%** | **10.9%** | 15.6 |
 
 v7 cut the cost per company by a factor of seven, so the requests/co column is
 not comparable across the v6/v7 boundary; recall and discovery are.
+
+**v9 moves this table not at all, and that is the finding.** Website discovery
+is identical to v8 to the claim count — 52.7%, 10.9%, 2,603 claims with
+resolving evidence — because none of v9's work is website discovery. What it
+changed is the hiring category, which this table does not measure, and
+reliability, which it measures only as an absence: v8's 50 of 50 ground-truth
+companies included four empty envelopes that this table never saw, because the
+gold runs happened not to drop one.
+
+The development column does move, from 48.3% to 50.0%, and the retry fix is the
+likely reason: a company whose registry call is dropped generates no candidates
+at all, so it abstains without ever having looked.
 
 v8 is the first row whose code contains the registry-declared-website rule, and
 therefore the first row the harness leak could touch. v7's scored run publishes
@@ -391,11 +424,17 @@ On a thousand-company official run that is the timeout the design exists to
 avoid, and it would score zero — the failure the fixed-cost national snapshot
 was built to prevent, reintroduced through the fallback beside it.
 
-After three consecutive refusals the search is left alone for the rest of the
-run. One success clears the count, because this is a rate limit and not a ban,
-and a run that wrote the channel off for good would lose the only path to a
-company advertising under a trade name. Every claim still reports what it could
-not rule out, so giving up early costs honesty nothing.
+After three consecutive refusals the search stops being asked. One success
+clears the count, because this is a rate limit and not a ban. And the stop is
+not permanent: after fifty companies it probes once more.
+
+That last part matters more than it looks. Three refusals in a bad first minute
+are likely, because the national snapshot has just finished reading the same
+host — so a permanent breaker would cost the search channel for the rest of a
+thousand-company run on the strength of its worst sixty seconds, and that
+channel is the only way to reach a company advertising as `Yo!Sushi`. One wasted
+penalty wait per fifty companies buys it back. Every claim still reports what it
+could not rule out, so giving up early costs honesty nothing.
 
 ## A company's own advertisement names its website
 

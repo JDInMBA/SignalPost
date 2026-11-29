@@ -5,31 +5,31 @@
  "missing_envelopes": [],
  "labelled_slice": {
   "companies": 60,
-  "published": 30,
-  "correct_exact_domain": 29,
+  "published": 31,
+  "correct_exact_domain": 30,
   "registry_disagreements_with_org_number_proof": 1,
   "wrong_company_publications": 0,
-  "abstained": 30,
-  "exact_domain_precision": 0.9666666666666667,
+  "abstained": 29,
+  "exact_domain_precision": 0.967741935483871,
   "exact_entity_precision": 1.0,
-  "recall": 0.48333333333333334,
-  "abstention_rate": 0.5
+  "recall": 0.5,
+  "abstention_rate": 0.48333333333333334
  },
  "unlabelled_slice": {
   "companies": 60,
-  "published_new_websites": 9,
-  "discovery_rate": 0.15,
+  "published_new_websites": 7,
+  "discovery_rate": 0.11666666666666667,
   "candidates_vetoed_for_conflicting_org_number": 1
  },
  "publication_tiers": {
   "C_registry_email_domain_plus_corroboration": 21,
-  "A_org_number_on_page": 12,
-  "D_site_identity_name_plus_locator": 6
+  "A_org_number_on_page": 13,
+  "D_site_identity_name_plus_locator": 4
  },
  "discovery_channels": {
-  "registry_email_domain": 31,
+  "registry_email_domain": 32,
   "subunit_website": 2,
-  "name_guess": 6
+  "name_guess": 4
  },
  "wrong_company_detail": [],
  "registry_disagreement_detail": [
@@ -44,37 +44,42 @@
   }
  ],
  "evidence_validity": {
-  "available_claims": 1164,
-  "with_resolving_evidence": 1164,
+  "available_claims": 1426,
+  "with_resolving_evidence": 1426,
   "rate": 1.0
  },
  "family_availability": {
   "contact": {
-   "not_available": 42,
-   "available": 117
+   "not_available": 116,
+   "available": 117,
+   "blocked": 7
   },
   "dated_activity": {
-   "not_available": 38,
-   "available": 1
+   "not_available": 103,
+   "available": 10,
+   "blocked": 7
   },
   "description": {
-   "available": 44,
-   "not_available": 34
+   "available": 162,
+   "not_available": 184,
+   "blocked": 14
   },
   "financials": {
-   "available": 240
+   "not_available": 59,
+   "available": 421
   },
   "group": {
-   "not_available": 110,
-   "available": 10
+   "not_available": 108,
+   "available": 12
   },
   "hiring": {
-   "not_available": 31,
-   "available": 8
+   "not_available": 110,
+   "available": 3,
+   "blocked": 7
   },
   "identity": {
-   "available": 400,
-   "not_available": 80
+   "available": 394,
+   "not_available": 86
   },
   "leadership": {
    "available": 120
@@ -84,24 +89,25 @@
    "not_available": 19
   },
   "social_profiles": {
-   "available": 26,
-   "not_available": 13
+   "not_available": 99,
+   "available": 14,
+   "blocked": 7
   },
   "website": {
-   "not_available": 40,
-   "available": 39,
-   "ambiguous": 35,
-   "blocked": 6
+   "not_available": 41,
+   "available": 38,
+   "ambiguous": 34,
+   "blocked": 7
   },
   "workforce": {
-   "not_available": 62,
-   "available": 58
+   "not_available": 86,
+   "available": 34
   }
  },
  "cost": {
-  "requests": 13213,
-  "requests_per_company": 110.1,
-  "latency_p50_ms": 18868,
-  "latency_p95_ms": 74641
+  "requests": 1910,
+  "requests_per_company": 15.9,
+  "latency_p50_ms": 22741,
+  "latency_p95_ms": 73117
  }
 }
