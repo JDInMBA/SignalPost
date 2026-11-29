@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -34,12 +35,28 @@ from signalpost.normalize import (                # noqa: E402
 http = Fetcher(timeout=15, per_host_delay=0.5)
 
 
-def check(url: str, org: str, legal_name: str) -> dict[str, Any]:
+def check(url: str, org: str, legal_name: str, *,
+          read_source: bool = False) -> dict[str, Any]:
+    """Re-derive who a published page belongs to, from the page alone.
+
+    `read_source` widens the organisation-number search to the page source as
+    well as its rendered text. It is set for a Nav advertisement and for
+    nothing else, because Nav states the advertiser's organisation number as
+    structured data inside the page's script payload and nowhere in the prose.
+    `normalise_text` strips scripts -- it collapses a 107KB advertisement to
+    1,808 characters -- so an audit that reads only the rendered text cannot
+    see the advertiser at all, and returns "unconfirmed" for every
+    advertisement whatever the claim says. That is what it did: a confirmed
+    rate of 0 of 1 that was a property of this function, not of the agent.
+    """
     resp = http.fetch(url)
     if not resp.ok or not resp.text:
         return {"verdict": "unreachable", "status": resp.status, "error": resp.error}
     blob = normalise_text(resp.text)
-    has_org = org in find_org_numbers(blob)
+    found = find_org_numbers(blob)
+    if read_source:
+        found = found | find_org_numbers(resp.text)
+    has_org = org in found
     tokens = [t for t in name_tokens(legal_name) if len(t) >= 3]
     has_name = bool(tokens) and all(t in blob for t in tokens)
     # verasimonsson.com for VERA SIMONSSON AS is confirmation in itself, even
@@ -78,8 +95,15 @@ def main() -> int:
                               "tier": (c["value"].get("verification") or {}).get("tier")})
             elif c["field"] == "job_postings":
                 for j in c["value"]:
+                    # The claim states who advertised: this entity, or a named
+                    # registered subunit. The audit re-checks that one, because
+                    # it is the entity the claim actually names.
+                    by = str(j.get("advertised_by") or "")
+                    sub = re.search(r"^registered subunit \d{9} \((.+)\)$", by)
                     jobs.append({"org": org, "name": name, "url": j["url"],
-                                 "advertiser": j.get("advertiser_organisation_number")})
+                                 "advertiser": j.get("advertiser_organisation_number"),
+                                 "advertiser_name": sub.group(1) if sub else name,
+                                 "advertised_by": by})
 
     rng = random.Random(args.seed)
     rng.shuffle(sites)
@@ -90,9 +114,15 @@ def main() -> int:
     with ThreadPoolExecutor(max_workers=8) as pool:
         site_res = list(pool.map(lambda s: {**s, **check(s["url"], s["org"], s["name"])}, site_sample))
         # A job advertisement is bound by the advertiser organisation number the
-        # agent read from the live page, so that is what is re-checked.
-        job_res = list(pool.map(lambda j: {**j, **check(j["url"], j["advertiser"] or j["org"], "")},
-                                job_sample))
+        # agent read from the live record, so that is what is re-checked -- not
+        # the parent's number, which a subunit's advertisement never carries.
+        # The advertiser's own name is re-checked too, since that is the part a
+        # human reading the page would recognise.
+        job_res = list(pool.map(
+            lambda j: {**j, **check(j["url"], j["advertiser"] or j["org"],
+                                    j.get("advertiser_name") or j["name"],
+                                    read_source=True)},
+            job_sample))
 
     def tally(res: list[dict[str, Any]]) -> dict[str, Any]:
         reachable = [r for r in res if r["verdict"] != "unreachable"]
@@ -101,15 +131,49 @@ def main() -> int:
                 "unreachable": len(res) - len(reachable),
                 "confirmed_rate": round(len(ok) / len(reachable), 4) if reachable else None}
 
+    def by_tier(res: list[dict[str, Any]]) -> dict[str, Any]:
+        """The same tally per publication tier, because the tiers do not all
+        claim page evidence.
+
+        Tier A publishes *because* the organisation number is on the page, so
+        this check can always settle it. Tier B publishes the website a company
+        filed with the register and says so; its evidence is the filing, and a
+        page that never spells the company out does not contradict it. Reported
+        together, the two read as one accuracy rate, which flatters tier A and
+        maligns tier B. Reported apart, a reviewer can see which tiers stand on
+        page evidence and hold them to it.
+        """
+        out: dict[str, Any] = {}
+        for row in res:
+            tier = str(row.get("tier") or "unknown")
+            slot = out.setdefault(tier, {"sampled": 0, "reachable": 0, "confirmed": 0})
+            slot["sampled"] += 1
+            if row["verdict"] != "unreachable":
+                slot["reachable"] += 1
+                slot["confirmed"] += row["verdict"] == "confirmed"
+        for slot in out.values():
+            slot["confirmed_rate"] = (round(slot["confirmed"] / slot["reachable"], 4)
+                                      if slot["reachable"] else None)
+        return dict(sorted(out.items()))
+
     report = {
         "generated_at": utcnow(),
         "envelopes": args.envelopes,
         "seed": args.seed,
         "method": ("every sampled item re-fetched from scratch; an item counts as "
                    "confirmed when the page carries the company's organisation number "
-                   "or every distinctive token of its legal name"),
+                   "or every distinctive token of its legal name. For a Nav "
+                   "advertisement the organisation number searched is the advertiser "
+                   "the claim names -- a subunit's advertisement never carries its "
+                   "parent's number -- and the search covers the page source, because "
+                   "Nav states the advertiser as structured data and not in prose. "
+                   "Read websites_by_tier rather than one rate: tier A publishes "
+                   "because the number is on the page, while tier B publishes a "
+                   "registry filing and says so, so a page that never names the "
+                   "company does not contradict it"),
         "published_totals": {"websites": len(sites), "job_advertisements": len(jobs)},
         "websites": tally(site_res),
+        "websites_by_tier": by_tier(site_res),
         "job_advertisements": tally(job_res),
         "website_detail": site_res,
         "job_detail": job_res,
