@@ -6,7 +6,7 @@ Email to `submit@builderr.ai`.
 |---|---|
 | Agent name | Signalpost agent |
 | Repository | https://github.com/JDInMBA/SignalPost |
-| Exact commit hash | the tip of `main` — see *Commit* below |
+| Exact commit hash | `7bee346ae53dee4baec6ad52fe185057e241aea5` (tip of `main`) |
 | Contact | jay.deore2027@sims.edu |
 | Clean-clone verification | fresh clone at the submitted commit: install, 170 tests, `verify.py` 31/31, 10/10 envelopes in 101.0s, hiring proved — see `CLEAN_INSTALL.md` |
 | Product UX | `viewer/index.html` — open the file; no server and no build step. Loads the committed 100-company run, or any envelope file via **Open a run file** |
@@ -14,21 +14,25 @@ Email to `submit@builderr.ai`.
 
 ## Commit
 
-Submit **the tip of `main`** of https://github.com/JDInMBA/SignalPost:
+```
+7bee346ae53dee4baec6ad52fe185057e241aea5
+```
+
+on `main` of https://github.com/JDInMBA/SignalPost. Verify it is still the tip:
 
 ```bash
 git ls-remote https://github.com/JDInMBA/SignalPost.git refs/heads/main
 ```
 
-Submit the tip; it is the only version with both the clean-install hiring fix and
-the redirect/franchise identity fix. Commit
-`12216d5e632884c87df67c82a667037f3b15e01c` and earlier publish a chain portal as
-a member company's own website on the validation split and must not be submitted.
+Anything later than this hash is documentation only; `CLEAN_INSTALL.md` records
+a fresh clone measured at `aa7e426`, and the convention there is that a record
+of a clean clone cannot sit inside the commit it checked.
 
-The tip contains the code, the pinned dependencies, the committed Nav
-candidate index, the 100-company smoke-test report and this file. Earlier commit
-`c1b6de58fce6917b8f904aa292cac72a638d0e1c` predates the clean-install hiring fix
-and should not be submitted.
+Two earlier commits must **not** be submitted:
+`12216d5e632884c87df67c82a667037f3b15e01c` and earlier publish a chain portal as
+a member company's own website on the validation split, and
+`c1b6de58fce6917b8f904aa292cac72a638d0e1c` predates the clean-install hiring
+fix.
 
 ## Install step (declared)
 
