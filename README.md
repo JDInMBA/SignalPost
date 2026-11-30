@@ -27,10 +27,34 @@ Useful flags: `--previous out/yesterday.jsonl` turns on the refresh diff,
 run ends inside a fixed budget with every remaining input still receiving a
 terminal envelope.
 
-## What it costs
+## What it costs, and what it depends on
 
-No API key. No paid connector. `third_party_cost_usd` is `0.0` for every run.
-Every source is an official open-data API or a company's own website.
+**$0.00 per batch.** No API key, no paid connector, and **no LLM call at any
+point** — the summary is assembled from claims by template, so there is nothing a
+model could fabricate and no key to supply. `third_party_cost_usd` is `0.0` in
+every run report.
+
+| | |
+|---|---|
+| Models | none |
+| APIs | Brønnøysundregistrene Enhetsregisteret and Regnskapsregisteret (NLOD 2.0, no key); Nav Arbeidsplassen's public job service and official change feed (Nav API terms, public rotating token fetched at run time) |
+| Other sources | company websites, crawled under `robots.txt` |
+| Secrets | none. Nothing is tied to a personal account, so any run is reproducible by a third party |
+| Declared caches | `cache/nav_jobs_index.json` — a **candidate index only**. Every advertisement it nominates is re-fetched live and its organisation number re-read from the live record before anything is published. It carries `built_at` and `content_sha256`, is reported under `declared_caches` in every run report, and the agent runs correctly without it |
+| Python licences | BSD-3 (beautifulsoup4, extruct), MIT (pydantic, rapidfuzz, tldextract, phonenumbers, pypdf), Apache-2 (trafilatura), BSD (lxml) |
+
+### Run-contract checklist
+
+| requirement | how it is met |
+|---|---|
+| exactly one terminal envelope per input | enforced in `batch.py`; `one_envelope_per_input` asserted in the run report, and the CLI exits non-zero if it fails |
+| honest availability states | six states; `not_available` is never written as `0`, `""` or `[]` |
+| no fabricated financial value | nulls stay null; accounts are sorted newest-first so the latest filed period is the one reported |
+| no material wrong-company publication | tiered identity gate with a conflicting-organisation-number veto: **0 on both gold splits** (120 and 220 companies, zero overlap) at 100% exact-entity precision |
+| claim-level source, retrieval time, reporting period | on every evidence record; `validate_integrity()` rejects a dangling reference before writing |
+| idempotent refresh, prior evidence preserved | `refresh.py`, three regression tests, and a measured refresh pass in [SMOKE_TEST.md](SMOKE_TEST.md) |
+| reproducible setup, pinned dependencies, one command | `requirements.txt` is fully pinned; the command is above |
+| documented source rights and safe URL handling | [SOURCES.md](SOURCES.md) |
 
 ---
 
@@ -143,7 +167,6 @@ looser matching:
 | [SMOKE_TEST.md](SMOKE_TEST.md) | the 100-company result and how to reproduce it |
 | [CLEAN_INSTALL.md](CLEAN_INSTALL.md) | fresh-clone verification at the pinned commit |
 | [viewer/README.md](viewer/README.md) | the explorer: find a company, read the one fact that matters, verify it |
-| [SUBMISSION.md](SUBMISSION.md) | submission checklist, declared models, APIs and cost |
 | [SOURCES.md](SOURCES.md) | every source, its licence and its access policy |
 | [LIMITATIONS.md](LIMITATIONS.md) | what this does not do, and what we got wrong |
 

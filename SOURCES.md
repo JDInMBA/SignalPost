@@ -56,7 +56,8 @@ as any other candidate.
 ## Company websites
 
 Crawled under `robots.txt`, one request at a time per host, bounded page budget,
-identified by a descriptive User-Agent with a contact address. Only a site that
+identified by a descriptive User-Agent naming this repository, so a site
+operator can see exactly what reached them. Only a site that
 has cleared the identity gate is crawled beyond its homepage.
 
 TLS certificate verification is **off** for company sites. Many small Norwegian

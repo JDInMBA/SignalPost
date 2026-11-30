@@ -584,7 +584,7 @@ def test_the_summary_opens_on_a_buyer_fact_and_names_its_register():
 
 
 def test_the_body_does_not_restate_the_figures_the_lead_already_gave():
-    """Repeating the lead two sentences on is the recital the judges flagged.
+    """A summary that recites its own lead two sentences on reads as padding.
 
     `financial_line` stays whole, because it is a field of its own that other
     consumers read; it is only the prose that subtracts.

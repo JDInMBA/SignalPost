@@ -1,4 +1,4 @@
-"""Run this in VS Code to check the agent against the challenge requirements.
+"""Check the agent against its own run contract before shipping anything.
 
     python verify.py                 # offline checks only (fast, no network)
     python verify.py --live 5        # also research 5 real companies end to end
@@ -133,7 +133,8 @@ def check_repo() -> None:
     pins = [l for l in req if l.strip() and not l.startswith("#")]
     check("every dependency is pinned to an exact version",
           all("==" in l for l in pins), f"{len(pins)} pinned")
-    for f in ("README.md", "SUBMISSION.md", "SMOKE_TEST.md", "SOURCES.md", "EVAL.md"):
+    for f in ("README.md", "SMOKE_TEST.md", "SOURCES.md", "EVAL.md",
+              "LIMITATIONS.md", "DATA_SCHEMA.md"):
         check(f"{f} present", (ROOT / f).exists())
     check("the Nav candidate index ships with the repository",
           (ROOT / "cache" / "nav_jobs_index.json").exists(),

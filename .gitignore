@@ -43,3 +43,6 @@ SignalPost-clean-check/
 
 # JBOX bonus material is kept outside this repository.
 jbox/
+
+# Local submission notes, not part of the deliverable.
+SUBMISSION_EMAIL.md

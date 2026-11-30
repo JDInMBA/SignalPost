@@ -25,9 +25,13 @@ from typing import Final
 
 from .envelope import utcnow
 
+# A crawler should say who it is and where a site operator can find out more.
+# The repository is the honest answer to both and is ours to give; an address
+# belonging to someone else is not, and would route any complaint about this
+# crawler to a third party who never agreed to receive it.
 USER_AGENT: Final = (
-    "SignalpostAgent/1.0 (+https://builderr.ai/signalpost; "
-    "Norwegian company research; contact submit@builderr.ai)"
+    "SignalpostAgent/1.0 (+https://github.com/JDInMBA/SignalPost; "
+    "Norwegian company research)"
 )
 MAX_BYTES: Final = 2_000_000
 ROBOTS_EXEMPT_HOSTS: Final = frozenset({
