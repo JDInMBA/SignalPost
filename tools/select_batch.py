@@ -15,10 +15,18 @@ import collections
 import gzip
 import hashlib
 import json
+import os
 import random
 from pathlib import Path
 
-UNIVERSE = "/Users/jd/Downloads/signalpost-company-universe-2025.jsonl.gz"
+# The competition's own company universe, which is not redistributed here.
+# Override with SIGNALPOST_UNIVERSE; the default is the file sitting beside the
+# repository, which is where an entrant would unpack it.
+UNIVERSE = os.environ.get(
+    "SIGNALPOST_UNIVERSE",
+    str(Path(__file__).resolve().parents[1].parent
+        / "signalpost-company-universe-2025.jsonl.gz"),
+)
 
 
 def stratum(row: dict) -> str:

@@ -20,13 +20,13 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urljoin, urlparse
 
-sys.path.insert(0, "/Users/jd/Downloads/Case Competition/SignalPost/experiments")
+sys.path.insert(0, "experiments")
 from exp01_domain_discovery import LEGAL_SUFFIXES, candidate_domains, fetch, mod11_valid, page_org_numbers, resolves  # noqa: E402
 from exp02_deep_verify import LINK_HINT, PATHS  # noqa: E402
 from exp03_email_domain_channel import FREEMAIL, iter_bulk  # noqa: E402
 
 BULK = "/private/tmp/claude-501/-Users-jd-Downloads-CFA-Sch/75cfc810-9cc6-4db1-a38d-6f66792bba26/scratchpad/enheter.json.gz"
-UNIVERSE = "/Users/jd/Downloads/signalpost-company-universe-2025.jsonl.gz"
+UNIVERSE = "../signalpost-company-universe-2025.jsonl.gz"
 TAG_RE = re.compile(r"<(script|style)[^>]*>.*?</\1>", re.S | re.I)
 
 WEIGHTS = {
@@ -198,7 +198,7 @@ def main(n: int = 200, seed: int = 20261013) -> None:
     print("\nsample of candidates at score >= 0.55 with no conflict:")
     for r in sorted([x for x in out if x["score"] >= 0.55 and not x["conflicts"]], key=lambda x: -x["score"])[:18]:
         print(f"  {r['score']:.2f} {r['org']} {str(r['name'])[:30]:<30} {r.get('url','')[:46]:<46} {sorted(r['signals'])}")
-    json.dump(out, open("/Users/jd/Downloads/Case Competition/SignalPost/experiments/exp05_results.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(out, open("experiments/exp05_results.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":

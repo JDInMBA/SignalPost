@@ -14,13 +14,13 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urljoin, urlparse
 
-sys.path.insert(0, "/Users/jd/Downloads/Case Competition/SignalPost/experiments")
+sys.path.insert(0, "experiments")
 from exp01_domain_discovery import fetch, mod11_valid, page_org_numbers, resolves  # noqa: E402
 from exp02_deep_verify import LINK_HINT, PATHS  # noqa: E402
 from exp03_email_domain_channel import FREEMAIL, iter_bulk  # noqa: E402
 
 BULK = "/private/tmp/claude-501/-Users-jd-Downloads-CFA-Sch/75cfc810-9cc6-4db1-a38d-6f66792bba26/scratchpad/enheter.json.gz"
-UNIVERSE = "/Users/jd/Downloads/signalpost-company-universe-2025.jsonl.gz"
+UNIVERSE = "../signalpost-company-universe-2025.jsonl.gz"
 
 
 def verify(case: dict) -> dict:
@@ -110,7 +110,7 @@ def main(n: int = 150, seed: int = 20261013) -> None:
         if r["status"].startswith("verified"):
             print(f"   + {r['org']}  {str(r['name'])[:32]:<32} -> {r['proof_url']}")
     json.dump({"sample": len(sample), "counts": counts, "results": out},
-              open("/Users/jd/Downloads/Case Competition/SignalPost/experiments/exp04_results.json", "w", encoding="utf-8"),
+              open("experiments/exp04_results.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
 
 

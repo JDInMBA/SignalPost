@@ -8,10 +8,17 @@ else, and exact-domain precision and recall become measurable **at scale, on rea
 companies, with no hand-labelling and no leakage**.
 
 ```bash
+export SIGNALPOST_UNIVERSE=/path/to/signalpost-company-universe-2025.jsonl.gz
 python eval/gold.py     --per-slice 110 --split validation --out eval/gold_validation.jsonl
 python eval/run_gold.py --gold eval/gold_validation.jsonl --output out/gold-val.jsonl
 python eval/score.py    --gold eval/gold_validation.jsonl --envelopes out/gold-val.jsonl
 ```
+
+The universe file is the competition's own and is not redistributed here;
+`SIGNALPOST_UNIVERSE` (or `--universe`) points at wherever it was unpacked, and
+the default is the path beside this repository. The two gold sets this
+evaluation used are committed, so the second and third commands reproduce the
+scores without the first.
 
 Two slices per split:
 

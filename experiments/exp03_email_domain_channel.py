@@ -14,7 +14,7 @@ import re
 import sys
 
 BULK = "/private/tmp/claude-501/-Users-jd-Downloads-CFA-Sch/75cfc810-9cc6-4db1-a38d-6f66792bba26/scratchpad/enheter.json.gz"
-UNIVERSE = "/Users/jd/Downloads/signalpost-company-universe-2025.jsonl.gz"
+UNIVERSE = "../signalpost-company-universe-2025.jsonl.gz"
 
 FREEMAIL = {
     "gmail.com", "hotmail.com", "hotmail.no", "outlook.com", "outlook.no", "yahoo.com",
@@ -98,7 +98,7 @@ def main() -> None:
     print("\n  examples (org -> candidate domain, still requires live org-number proof):")
     for org, dom in sample:
         print(f"   {org} -> {dom}")
-    out = "/Users/jd/Downloads/Case Competition/SignalPost/experiments/exp03_results.json"
+    out = "experiments/exp03_results.json"
     json.dump({"eligible": len(eligible), "with_registry_site": len(had_site),
                "email_domain_candidates": gained, "stats": dict(stats)},
               open(out, "w", encoding="utf-8"), indent=1)

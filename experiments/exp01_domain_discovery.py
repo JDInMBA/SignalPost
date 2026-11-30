@@ -21,7 +21,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-UNIVERSE = "/Users/jd/Downloads/signalpost-company-universe-2025.jsonl.gz"
+UNIVERSE = "../signalpost-company-universe-2025.jsonl.gz"
 UA = "SignalpostResearch/0.1 (+competition feasibility study; contact submit@builderr.ai)"
 
 LEGAL_SUFFIXES = {
@@ -169,7 +169,7 @@ def main(sample_size: int = 150, seed: int = 20261013) -> None:
     print(f"\nrejected as other company: {len(wrong)} (these would be wrong-company publications without the org-number gate)")
     for r in wrong[:5]:
         print(f"   {r['org']}  {r['name'][:34]:<34} -> {r['domain']} belongs to {r.get('other_orgs')}")
-    out = "/Users/jd/Downloads/Case Competition/SignalPost/experiments/exp01_results.json"
+    out = "experiments/exp01_results.json"
     with open(out, "w", encoding="utf-8") as f:
         json.dump({"seed": seed, "sample": len(sample), "counts": counts, "results": results}, f, ensure_ascii=False, indent=1)
     print(f"\nwrote {out}")

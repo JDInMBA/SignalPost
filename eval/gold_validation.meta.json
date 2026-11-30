@@ -1,5 +1,5 @@
 {
- "universe": "/Users/jd/Downloads/signalpost-company-universe-2025.jsonl.gz",
+ "universe": "signalpost-company-universe-2025.jsonl.gz",
  "seed": 20261013,
  "split": "validation",
  "per_slice": 110,

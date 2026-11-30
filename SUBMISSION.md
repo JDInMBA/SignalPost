@@ -90,7 +90,7 @@ every run report under `declared_caches`. The agent runs correctly without it.
 | exactly one terminal envelope per input | enforced in `batch.py`; `one_envelope_per_input` asserted in the run report and the CLI exits non-zero if it fails |
 | honest availability states | six states, `not_available` never written as `0`/`""`/`[]` |
 | no fabricated financial value | nulls stay null; accounts sorted newest-first so the latest filed period is the one reported |
-| no material wrong-company publication | tiered identity gate with a conflicting-org-number veto; **0** on the development gold set |
+| no material wrong-company publication | tiered identity gate with a conflicting-org-number veto; **0 on both gold splits** (120 and 220 companies, zero overlap) at 100% exact-entity precision |
 | claim-level source, retrieval time, reporting period | every evidence record; `validate_integrity()` rejects a dangling reference before writing |
 | idempotent refresh, prior evidence preserved | `refresh.py`, three regression tests |
 | reproducible setup, pinned dependencies, one command | `requirements.txt` fully pinned; command above |

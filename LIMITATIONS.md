@@ -46,23 +46,30 @@ and is not something an entrant can do unilaterally mid-competition.
 cost and an API key on every official run. The free official ladder was not
 exhausted first, so it was not taken.
 
-**Jobs coverage depends on a cache that takes hours to build.**
-`arbeidsplassen.nav.no` rate-limits hard, caps page size at 25 and caps pagination
-depth, so per-company search does not scale to 1,000 companies. The official
-change feed is the right channel, but it holds every advertisement since 2019 and
-walking it takes hours. `tools/build_nav_index.py` is resumable, checkpoints every
-25 pages, re-acquires the token when Nav rotates it mid-walk, and tolerates the
-intermittent 500s the feed returns. Until a full index exists, the connector falls
-back to live search, which is correct but narrower.
+**Some companies advertise under a name no register holds, and only a
+rate-limited endpoint can reach them.** The national list is joined to companies
+by employer name, and Nav's `businessName` is free text the advertiser types. Of
+50 companies drawn from Nav's own change feed, 36 match a registered name
+exactly and 3 more are reachable on a distinctive word. The remaining 11 are not
+reachable at all: `NORDIC SUSHI AS` advertises its branches as `Yo!Sushi`,
+`BURGERBILL AS` and `MAKE FOOD AS` as individual `BURGER KING` restaurants.
+Only the relevance-ranked search endpoint finds those, and it answers 429 under
+sustained load — so for a company in that group the agent reports what it could
+not rule out rather than concluding "not hiring".
 
-**Nav's `If-Modified-Since` does not work.** Anchoring the feed to a point in time
-returns 500, 502 or 503. Reported here because it is the obvious optimisation and
-it is a dead end today.
+**A run's view of the job market depends on how Nav answers that minute.** The
+snapshot is taken live, once per run, from the county-partitioned search with the
+change feed standing in when the search refuses. Both can stop part-way: one
+clean-clone run covered 6,393 of the 12,244 advertisements Nav reported live. The
+report records `complete` and `exhausted`, and every affected claim carries the
+limit, so an incomplete view is visible rather than silent — but it is still an
+incomplete view.
 
-**Recall on the labelled slice is 55%, abstention 41.7%.** Those 41.7% are
-companies whose site exists and was not proven. That is the honest cost of holding
-wrong-company publications at zero, and it is the largest remaining recoverable
-coverage.
+**Abstention on the labelled slice is 46.4%, against 52.7% recall.** Those are
+companies whose site exists and was not proven. That is the honest cost of
+holding wrong-company publications at zero, and it is the largest remaining
+recoverable coverage. On the committed 100-company batch the same trade shows as
+27 of 100 companies reaching a candidate site and publishing nothing.
 
 ## Considered and rejected
 
@@ -96,6 +103,9 @@ handle.
   credential is ever sent to a company site.
 - **The Nav public token rotates.** Handled by re-acquiring on 401, but a run
   starting during a rotation may see one blocked request before recovering.
-- **Registry disagreements are real.** Two in sixty labelled companies had a
-  registry website field pointing at a manager or an alternate domain. Anything
-  treating that field as absolute truth inherits those errors.
+- **Registry disagreements are real.** Across both labelled splits, 2 of 170
+  companies have a registry website field the agent contradicts with the
+  organisation number printed on the page it published instead: `norwaybike.com`
+  against `norwaybybike.com`, and `hansenprotection.no` against
+  `hansenprotection.com`. Anything treating that field as absolute truth
+  inherits those errors.

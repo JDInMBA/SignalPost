@@ -70,7 +70,7 @@ def main() -> int:
         for name, got in hits.items():
             print(f"  {name:20s} {got:4d}  {got / n:6.1%}")
         print(f"  {'ALL FIVE':20s} {all_five:4d}  {all_five / n:6.1%}")
-        print(f"\n  counting a careers page as an answer to \"is it hiring\":")
+        print('\n  counting a careers page as an answer to "is it hiring":')
         print(f"  {'is it hiring':20s} {loose_hiring:4d}  {loose_hiring / n:6.1%}")
         print(f"  {'ALL FIVE':20s} {loose_all_five:4d}  {loose_all_five / n:6.1%}")
         if args.fields:

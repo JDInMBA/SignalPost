@@ -13,7 +13,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urljoin, urlparse
 
-sys.path.insert(0, "/Users/jd/Downloads/Case Competition/SignalPost/experiments")
+sys.path.insert(0, "experiments")
 from exp01_domain_discovery import ORG_RE, fetch, mod11_valid, page_org_numbers  # noqa: E402
 
 PATHS = [
@@ -61,7 +61,7 @@ def deep_probe(case: dict) -> dict:
 
 
 def main() -> None:
-    src = "/Users/jd/Downloads/Case Competition/SignalPost/experiments/exp01_results.json"
+    src = "experiments/exp01_results.json"
     data = json.load(open(src, encoding="utf-8"))
     cases = [r for r in data["results"] if r["status"] == "live_unverified"]
     print(f"re-probing {len(cases)} 'live but unproven' candidates with contact/privacy crawl", file=sys.stderr)
@@ -84,7 +84,7 @@ def main() -> None:
     for r in out:
         if r["status"] == "verified_deep":
             print(f"   + {r['org']}  {r['name'][:34]:<34} -> {r['proof_url']}")
-    json.dump(out, open("/Users/jd/Downloads/Case Competition/SignalPost/experiments/exp02_results.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(out, open("experiments/exp02_results.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":

@@ -22,11 +22,19 @@ import argparse
 import gzip
 import hashlib
 import json
+import os
 import random
 from pathlib import Path
 from typing import Any, Iterator
 
-UNIVERSE_DEFAULT = "/Users/jd/Downloads/signalpost-company-universe-2025.jsonl.gz"
+# The competition's own company universe, which is not redistributed here.
+# Override with --universe or SIGNALPOST_UNIVERSE; the default is the file
+# sitting beside the repository, which is where an entrant would unpack it.
+UNIVERSE_DEFAULT = os.environ.get(
+    "SIGNALPOST_UNIVERSE",
+    str(Path(__file__).resolve().parents[1].parent
+        / "signalpost-company-universe-2025.jsonl.gz"),
+)
 
 
 def split_of(organisation_number: str) -> str:
