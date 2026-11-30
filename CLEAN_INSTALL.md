@@ -10,7 +10,7 @@ this page. Everything the agent runs on is identical between the two.
 
 ```bash
 git clone https://github.com/JDInMBA/SignalPost.git repo && cd repo
-git checkout aa7e426228c37812b4059d9ed8fa88c9d737da3a
+git checkout 620e9b4c35f56368130917d232423b9a9586c165
 python3.12 -m venv .venv
 ./.venv/bin/pip install -r requirements.txt
 ./.venv/bin/pip install --no-deps -e .
@@ -25,22 +25,29 @@ python3.12 -m venv .venv
 | clone + checkout at pinned commit | ok |
 | Nav candidate index present in the clone | **2,211,813 bytes — 6,174 companies, 9,873 advertisements** |
 | declared install step only | ok, no missing dependency |
-| `python -m signalpost run` (10 companies) | **10/10 envelopes, 101.0s, 206 requests, $0.00**, no errors |
-| `verify.py` after the runtime install | **30/30** |
-| `verify.py` with the declared dev extra | **31/31**, including the explorer payload against the committed envelopes |
+| `python -m signalpost run` (10 companies) | **10/10 envelopes, 61.8s, 278 requests, $0.00**, no errors |
+| `verify.py` after the runtime install | **31/31** |
+| `verify.py` with the declared dev extra | **32/32**, including the explorer payload against the committed envelopes |
 | test suite in the clone | **170 passed** |
 | `viewer/index.html` opens with no server | ok — the run ships as a classic script, not a fetch |
 
-The run figure moves between clean clones and is supposed to. Every run builds
-one national snapshot of open advertisements before it starts, so a
-ten-company run pays the same fixed cost a thousand-company run does, and how
-long that takes depends on how Nav is answering. On this clone the search
-endpoint refused and the change feed stopped answering after 20 pages, so the
-snapshot covered **6,393 of the 12,244 advertisements Nav reported live** — and
-the report says so, with `complete: false` and `exhausted: false`, while every
-affected hiring claim carries the limit in its note. An earlier clone of the
-previous commit finished the same ten companies in 54.4s with a fuller
-snapshot. Neither is a better build; one caught Nav on a better minute.
+Both the run figure and the published advertisement counts move between clean
+clones, and are supposed to.
+
+Every run builds one national snapshot of open advertisements before it starts,
+so a ten-company run pays the same fixed cost a thousand-company run does, and
+how long that takes depends on how Nav is answering. This clone walked the feed
+to the end — `exhausted: true`, 20,347 candidate advertisements read — in 61.8s.
+A clone taken a day earlier had the search endpoint refuse and the feed stop
+after 20 pages, covering 6,393 of the 12,244 Nav then reported live, and said so
+with `complete: false` and `exhausted: false` while every affected hiring claim
+carried the limit in its note. Neither is a better build; one caught Nav on a
+better minute.
+
+The advertisement counts move for a plainer reason: advertisements close.
+`UNIVERSITETSSYKEHUSET NORD-NORGE HF TROMSØ` published three here and two the
+next day, because one of them expired in between. A count that never moved
+would be the thing to worry about.
 
 ### Why the test count needs a second install step
 
@@ -48,7 +55,7 @@ The install above is the runtime install, and it is the one the evaluator needs:
 it is `--no-deps` against pinned `requirements.txt`, so it does not pull the
 `dev` extra, and `pytest` is declared there rather than as a runtime dependency.
 A clone that has only run the declared install therefore cannot run the tests,
-and `verify.py` reports **30/30** — it counts the suite as a tool it does not
+and `verify.py` reports **31/31** — it counts the suite as a tool it does not
 have rather than as a suite that failed, which is the distinction that check
 exists to make.
 
@@ -57,7 +64,7 @@ Adding the declared extra is one line, and then the suite runs:
 ```bash
 ./.venv/bin/pip install "pytest==8.4.2"   # the version pinned in pyproject.toml [dev]
 ./.venv/bin/python -m pytest -q           # 170 passed
-./.venv/bin/python verify.py              # 31/31
+./.venv/bin/python verify.py              # 32/32
 ```
 
 Earlier revisions of this page reported the test count without naming that
@@ -71,7 +78,7 @@ clone with nothing else available:
 | organisation number | name | nominated by the index | published |
 |---|---|---:|---:|
 | 915648460 | SAFE BEMANNING AS | 27 | 3 (a floor) |
-| 974795787 | UNIVERSITETSSYKEHUSET NORD-NORGE HF TROMSØ | 40 | 3 (a floor) |
+| 974795787 | UNIVERSITETSSYKEHUSET NORD-NORGE HF TROMSØ | 40 | 2 |
 | 976636562 | VÅLER KOMMUNE BOLIGER FUNKSJONSHEMMEDE | 1 | 1 |
 | 980567583 | RANDSTAD CARE AS | 8 | **0 — all 8 had closed** |
 
