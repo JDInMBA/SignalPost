@@ -88,13 +88,18 @@ rediscover it, giving ground truth at scale with no hand-labelling
 
 | | development (n=120) | validation (n=220, zero overlap) |
 |---|---:|---:|
-| wrong-company publications | **0** | **1** (verified as an alternate domain of the same company) |
-| exact-entity precision | **100.0%** | **98.4%** |
-| new websites found on companies with *no* registry website | **15.0%** | **10.0%** |
-| evidence validity | 1.000 | 1.000 |
+| wrong-company publications | **0** | **0** |
+| exact-entity precision | **100.0%** | **100.0%** |
+| recall on companies whose registry website was hidden | 50.0% | 52.7% |
+| new websites found on companies with *no* registry website | **11.7%** | **10.9%** |
+| evidence validity | 1.000 (1,426 claims) | 1.000 (2,603 claims) |
 
-Against the 4.7% name-guessing baseline, discovery on the invisible 89% is a 2–3×
-improvement at ~100% entity precision.
+Both columns are `results/eval-development-score.json` and
+`results/eval-validation-score.json`, re-run on this commit.
+
+Against the 4.7% name-guessing baseline, discovery on the invisible 89% is a
+2.3–2.5× improvement at 100% entity precision, and the baseline's 10.7% of
+matches that belonged to a different company becomes zero.
 
 ## How it scores
 
