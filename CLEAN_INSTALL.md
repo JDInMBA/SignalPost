@@ -10,7 +10,7 @@ this page. Everything the agent runs on is identical between the two.
 
 ```bash
 git clone https://github.com/JDInMBA/SignalPost.git repo && cd repo
-git checkout 620e9b4c35f56368130917d232423b9a9586c165
+git checkout 09625684d870bdfddce8ea4dfaca10a74a1f7413
 python3.12 -m venv .venv
 ./.venv/bin/pip install -r requirements.txt
 ./.venv/bin/pip install --no-deps -e .
@@ -28,7 +28,7 @@ python3.12 -m venv .venv
 | `python -m signalpost run` (10 companies) | **10/10 envelopes, 61.8s, 278 requests, $0.00**, no errors |
 | `verify.py` after the runtime install | **31/31** |
 | `verify.py` with the declared dev extra | **32/32**, including the explorer payload against the committed envelopes |
-| test suite in the clone | **170 passed** |
+| test suite in the clone | **170 passed** (also under a clock set to 2027, so no fixture expires) |
 | `viewer/index.html` opens with no server | ok — the run ships as a classic script, not a fetch |
 
 Both the run figure and the published advertisement counts move between clean
