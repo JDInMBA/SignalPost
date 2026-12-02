@@ -12,6 +12,7 @@ number is a field in it, not a regex match on rendered markup.
 from __future__ import annotations
 
 import json
+from datetime import date, timedelta
 
 from signalpost.http import Response
 from signalpost.sources.nav_jobs import NavJobsClient, _last_open_day
@@ -19,8 +20,15 @@ from signalpost.sources.nav_jobs import NavJobsClient, _last_open_day
 TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwdWJsaWMifQ.c2lnbmF0dXJl"
 
 
-def _entry(orgnr="998877665", status="ACTIVE", expires="2027-01-20T00:00:00+01:00",
-           published="2026-11-01T00:00:00+01:00", **extra):
+# Relative to today, so these stay open advertisements. A hardcoded closing date
+# makes a test that passes until that date and fails after it, which is a false
+# regression report rather than a regression.
+OPEN_UNTIL = (date.today() + timedelta(days=30)).isoformat() + "T00:00:00+01:00"
+PUBLISHED_ON = (date.today() - timedelta(days=20)).isoformat() + "T00:00:00+01:00"
+
+
+def _entry(orgnr="998877665", status="ACTIVE", expires=OPEN_UNTIL,
+           published=PUBLISHED_ON, **extra):
     content = {"employer": {"name": "EXAMPLE AVD BERGEN", "orgnr": orgnr,
                             "homepage": "https://example.no/"},
                "published": published, "expires": expires,
@@ -73,8 +81,8 @@ def test_the_advertisement_page_is_preferred_while_it_answers():
     The second channel is a fallback, not a replacement."""
     page = ('{"props":{"pageProps":{"ad":{"orgnr":\\"998877665\\",'
             '\\"jobtitle\\":\\"Prosjektleder\\",'
-            '\\"published\\":\\"2026-11-01\\",'
-            '\\"expires\\":\\"2027-01-19\\"}}}}')
+            '\\"published\\":\\"' + PUBLISHED_ON[:10] + '\\",'
+            '\\"expires\\":\\"' + OPEN_UNTIL[:10] + '\\"}}}}')
     http = _TwoHosts(page_status=200, page=page)
     ad, _ = NavJobsClient(http).verify_ad("ad-1")
     assert ad is not None

@@ -3,6 +3,7 @@ from __future__ import annotations
 from signalpost.synthesis import build as build_summary
 
 import json
+from datetime import date, timedelta
 
 from signalpost.batch import read_organisation_numbers
 from signalpost.envelope import (
@@ -442,9 +443,15 @@ def test_an_advertisement_on_a_subunit_is_found_from_the_parent():
     from signalpost.sources.nav_jobs import NavJobsClient
 
     parent, subunit = "810034882", "923609016"
+    # Relative to today. A hardcoded closing date turns this into a test that
+    # passes until that date and fails afterwards, which is what happened:
+    # `2026-12-01` started failing on 2 December, reporting a regression where
+    # the expiry gate was in fact doing its job.
+    published = (date.today() - timedelta(days=20)).isoformat()
+    expires = (date.today() + timedelta(days=20)).isoformat()
     page = ('{"props":{"pageProps":{"ad":{"orgnr":\\"' + subunit + '\\",'
-            '\\"jobtitle\\":\\"Serviceelektriker\\",\\"published\\":\\"2026-10-15\\",'
-            '\\"expires\\":\\"2026-12-01\\",\\"municipal\\":\\"BERGEN\\"}}}}')
+            '\\"jobtitle\\":\\"Serviceelektriker\\",\\"published\\":\\"' + published + '\\",'
+            '\\"expires\\":\\"' + expires + '\\",\\"municipal\\":\\"BERGEN\\"}}}}')
 
     class _Stub:
         requests = 0
